@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Bookmark, RotateCw, Calendar, Bell } from 'lucide-react';
+import { getCycleStatus, parseLocalDate } from '../../utils/cycle';
 
 export default function TemplateRenewalsWidget({ templates = [], formatLKR }) {
   const trackedTemplates = useMemo(() => {
@@ -9,37 +10,21 @@ export default function TemplateRenewalsWidget({ templates = [], formatLKR }) {
 
   const templatesWithStats = useMemo(() => {
     return trackedTemplates.map(tpl => {
-      const cycle = Number(tpl.cycleDays) || 30;
-      let daysPassed = 0;
-      let daysLeft = cycle;
-      let progressPct = 0;
-      let dueDateStr = null;
+      const status = getCycleStatus(tpl);
+      const dueDateStr = tpl.lastPaidDate
+        ? parseLocalDate(status.nextDueDateStr).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+        : null;
 
-      if (tpl.lastPaidDate) {
-        const lastPaid = new Date(tpl.lastPaidDate);
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        lastPaid.setHours(0, 0, 0, 0);
-        const diffTime = today.getTime() - lastPaid.getTime();
-        daysPassed = Math.max(0, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
-        daysLeft = cycle - daysPassed;
-        progressPct = Math.min(100, Math.max(0, Math.round((daysPassed / cycle) * 100)));
-
-        const nextDueDate = new Date(lastPaid);
-        nextDueDate.setDate(nextDueDate.getDate() + cycle);
-        dueDateStr = nextDueDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-      }
-
-      const isDueSoon = daysLeft <= 7 && daysLeft >= 0;
-      const isDueToday = daysLeft === 0;
-      const isOverdue = daysLeft < 0;
+      const isDueSoon = status.daysLeft <= 7 && status.daysLeft >= 0;
+      const isDueToday = status.daysLeft === 0;
+      const isOverdue = status.daysLeft < 0;
 
       return {
         ...tpl,
-        cycle,
-        daysPassed,
-        daysLeft,
-        progressPct,
+        cycle: status.cycle,
+        daysPassed: status.daysPassed,
+        daysLeft: status.daysLeft,
+        progressPct: tpl.lastPaidDate ? status.progressPct : 0,
         dueDateStr,
         isDueSoon,
         isDueToday,

@@ -94,7 +94,7 @@ export const useTemplates = (user) => {
     try {
       const { category_id, subcategory_id } = await resolveCategoryIds(data.category, data.subcategory);
 
-      const { error } = await supabase
+      const { data: inserted, error } = await supabase
         .from('templates')
         .insert([{
           name: data.name,
@@ -106,13 +106,15 @@ export const useTemplates = (user) => {
           cycle_days: data.trackCycle && data.cycleDays ? Number(data.cycleDays) : null,
           last_used: data.lastPaidDate || null,
           breaks_count: Number(data.cycleBreakCount) || 0
-        }]);
+        }])
+        .select('id')
+        .single();
 
       if (error) throw error;
 
       toast.success(`Template "${data.name}" saved!`);
       playSuccessSound();
-      return true;
+      return inserted || true;
     } catch (error) {
       console.error("Error adding template: ", error);
       toast.error("Failed to save template.");
@@ -121,7 +123,7 @@ export const useTemplates = (user) => {
     }
   }, []);
 
-  const deleteTemplate = useCallback(async (id) => {
+  const deleteTemplate = useCallback(async (id, options = {}) => {
     try {
       const { error } = await supabase
         .from('templates')
@@ -130,8 +132,10 @@ export const useTemplates = (user) => {
 
       if (error) throw error;
 
-      toast.success("Template deleted.");
-      playSuccessSound();
+      if (!options.silent) {
+        toast.success("Template deleted.");
+        playSuccessSound();
+      }
       return true;
     } catch (error) {
       console.error("Error deleting template: ", error);

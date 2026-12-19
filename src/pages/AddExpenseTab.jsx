@@ -1,9 +1,15 @@
 import { useState, useMemo, createElement } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { PlusCircle, TrendingUp, TrendingDown, Plus, Bookmark, Clock, ChevronLeft, Trash2, ChevronDown, RotateCw } from 'lucide-react';
+import { PlusCircle, TrendingUp, TrendingDown, Plus, Bookmark, Clock, ChevronLeft, Trash2, ChevronDown, RotateCw, Undo2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getIconComponent, getIconColor } from '../utils/icons';
 import DateTimePicker from '../components/ui/DateTimePicker';
+import CycleBreakModal from '../components/ui/CycleBreakModal';
+import {
+  getCycleStatus,
+  findMatchingTrackedTemplate,
+  toLocalDateStr,
+} from '../utils/cycle';
 
 const CategoryIcon = ({ iconName, className }) => {
   return createElement(getIconComponent(iconName), { className });
@@ -43,7 +49,11 @@ const AddExpenseTab = ({
   addTemplate,
   updateTemplate,
   transactions = [],
-  formatLKR
+  formatLKR,
+  undoStack = [],
+  isUndoing = false,
+  onPushUndo,
+  onUndoLastAction
 }) => {
   const [isSavingTemplate, setIsSavingTemplate] = useState(false);
   const [templateName, setTemplateName] = useState('');
@@ -54,6 +64,8 @@ const AddExpenseTab = ({
   const [isTemplateSelected, setIsTemplateSelected] = useState(false);
   const [selectedTemplateId, setSelectedTemplateId] = useState(null);
   const [isTemplatesExpanded, setIsTemplatesExpanded] = useState(false);
+  const [pendingCycleBreak, setPendingCycleBreak] = useState(null);
+  const [isConfirmingBreak, setIsConfirmingBreak] = useState(false);
 
   const handleTypeChange = (newType) => {
     if (newType === type) return;
@@ -68,19 +80,121 @@ const AddExpenseTab = ({
     setSelectedTemplateId(null);
   };
 
+  const computeFinalAmount = () => {
+    if (calcHistory) {
+      try {
+        const expression = (calcHistory + amount).replace(/[^0-9+\-*/.]/g, '');
+        if (expression) {
+          const val = Number(Function('"use strict";return (' + expression + ')')());
+          if (!Number.isNaN(val)) return val;
+        }
+      } catch {
+        // ignore invalid expression here; submit handler handles validation
+      }
+    }
+    return parseFloat(amount) || 0;
+  };
+
+  const buildUndoEntry = ({ result, txType, txAmount, txCategory, txSubcategory, txDesc, matchedTpl = null, cycleStatus = null, wasCycleBreak = false, templateUpdated = false, createdTpl = null, createdTplName = null }) => {
+    const label = txSubcategory ? `${txCategory} / ${txSubcategory}` : (txCategory || txDesc || txType);
+    return {
+      transactionId: result && typeof result === 'object' ? result.id : null,
+      type: txType,
+      label,
+      amount: txAmount,
+      templateSnapshot: templateUpdated && matchedTpl && cycleStatus
+        ? {
+            id: matchedTpl.id,
+            name: matchedTpl.name,
+            prevLastPaidDate: matchedTpl.lastPaidDate || null,
+            prevBreakCount: cycleStatus.breakCount,
+            wasCycleBreak,
+          }
+        : null,
+      createdTemplateId: createdTpl && typeof createdTpl === 'object' ? createdTpl.id : null,
+      createdTemplateName: createdTplName || null,
+      timestamp: Date.now(),
+    };
+  };
+
+  const finalizeTrackedTemplateUpdate = async (matchedTpl, cycleStatus, isBreak) => {
+    if (!matchedTpl || !updateTemplate || cycleStatus.isPastBeforeLastPaid) return false;
+
+    const newBreakCount = isBreak ? cycleStatus.breakCount + 1 : cycleStatus.breakCount;
+    const ok = await updateTemplate(matchedTpl.id, {
+      lastPaidDate: cycleStatus.selectedDateStr,
+      cycleBreakCount: newBreakCount,
+    });
+
+    if (ok) {
+      if (isBreak) {
+        toast.error(
+          `Cycle broken for "${matchedTpl.name}"! Next allowed was ${cycleStatus.nextDueDateStr} (${cycleStatus.daysLeft} day${cycleStatus.daysLeft === 1 ? '' : 's'} early). Total breaks: ${newBreakCount}`,
+          { duration: 5000, icon: '💔' }
+        );
+      } else if (cycleStatus.hasLastPaid && cycleStatus.isGoalReached) {
+        toast.success(
+          `Cycle completed for "${matchedTpl.name}"! New ${cycleStatus.cycle}-day cycle started.`,
+          { duration: 3500, icon: '🏆' }
+        );
+      }
+    }
+    return ok;
+  };
+
+  const handleConfirmCycleBreak = async () => {
+    if (!pendingCycleBreak) return;
+    setIsConfirmingBreak(true);
+    try {
+      const txAmount = computeFinalAmount();
+      const { template: matchedTpl, cycleStatus } = pendingCycleBreak;
+      const result = await handleAddTransaction(null, null);
+      if (result) {
+        const templateUpdated = await finalizeTrackedTemplateUpdate(matchedTpl, cycleStatus, true);
+        if (onPushUndo) {
+          onPushUndo(buildUndoEntry({
+            result,
+            txType: 'Expense',
+            txAmount,
+            txCategory: category,
+            txSubcategory: subcategory,
+            txDesc: description,
+            matchedTpl,
+            cycleStatus,
+            wasCycleBreak: true,
+            templateUpdated,
+          }));
+        }
+        setSelectedTemplateId(null);
+        setIsTemplateSelected(false);
+        setPendingCycleBreak(null);
+      }
+    } finally {
+      setIsConfirmingBreak(false);
+    }
+  };
+
+  const handleCancelCycleBreak = () => {
+    if (isConfirmingBreak) return;
+    setPendingCycleBreak(null);
+  };
+
   const onSubmitForm = async (e) => {
     e.preventDefault();
     let overrideDesc = null;
+    const txAmount = computeFinalAmount();
+
     if (isSavingTemplate && templateName.trim()) {
-      await addTemplate({
-        name: templateName,
+      const savedTplName = templateName.trim();
+      const createdTpl = await addTemplate({
+        name: savedTplName,
         amount: amount || '',
         category: type === 'Expense' ? category : 'Income',
         subcategory: type === 'Expense' ? subcategory : 'Other',
         description: templateDesc || description || '',
         trackCycle: templateTrackCycle,
         cycleDays: templateTrackCycle ? (Number(templateCycleDays) || 30) : null,
-        lastPaidDate: templateTrackCycle ? (date || new Date().toLocaleDateString('en-CA')) : null,
+        lastPaidDate: templateTrackCycle ? (date || toLocalDateStr(new Date())) : null,
         cycleBreakCount: 0
       });
       if (!description && templateDesc) {
@@ -91,56 +205,92 @@ const AddExpenseTab = ({
       setTemplateDesc('');
       setTemplateTrackCycle(false);
       setTemplateCycleDays('30');
-    }
-    
-    // If expense was logged using a tracked template, update that template's lastPaidDate & check for cycle break
-    if (selectedTemplateId && updateTemplate) {
-      const activeTpl = templates?.find(t => t.id === selectedTemplateId);
-      if (activeTpl?.trackCycle) {
-        const cycle = Number(activeTpl.cycleDays) || 30;
-        let isEarlyBreak = false;
-        let daysLeftWhenPaid = 0;
 
-        if (activeTpl.lastPaidDate) {
-          const lastPaid = new Date(activeTpl.lastPaidDate);
-          const paymentDate = date ? new Date(date) : new Date();
-          lastPaid.setHours(0, 0, 0, 0);
-          paymentDate.setHours(0, 0, 0, 0);
-          const diffTime = paymentDate.getTime() - lastPaid.getTime();
-          const daysPassed = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-          daysLeftWhenPaid = cycle - daysPassed;
+      const result = type === 'Income'
+        ? (handleAddIncome ? await handleAddIncome(e, category || 'Other', overrideDesc) : false)
+        : await handleAddTransaction(e, overrideDesc);
 
-          // If paid before due date (daysLeftWhenPaid > 0)
-          if (daysLeftWhenPaid > 0) {
-            isEarlyBreak = true;
-          }
-        }
-
-        const currentBreaks = Number(activeTpl.cycleBreakCount) || 0;
-        const newBreakCount = isEarlyBreak ? currentBreaks + 1 : currentBreaks;
-
-        await updateTemplate(selectedTemplateId, {
-          lastPaidDate: date || new Date().toLocaleDateString('en-CA'),
-          cycleBreakCount: newBreakCount
-        });
-
-        if (isEarlyBreak) {
-          toast.error(
-            `Cycle broken for "${activeTpl.name}"! Paid ${daysLeftWhenPaid} day(s) before due. (Total breaks: ${newBreakCount})`,
-            { duration: 4000, icon: '💔' }
-          );
-        }
+      if (result && onPushUndo) {
+        onPushUndo(buildUndoEntry({
+          result,
+          txType: type,
+          txAmount,
+          txCategory: category || (type === 'Income' ? 'Other' : ''),
+          txSubcategory: type === 'Expense' ? subcategory : '',
+          txDesc: overrideDesc !== null ? overrideDesc : description,
+          createdTpl,
+          createdTplName: savedTplName,
+        }));
       }
       setSelectedTemplateId(null);
       setIsTemplateSelected(false);
+      return;
     }
 
     if (type === 'Income') {
-      if (handleAddIncome) {
-        await handleAddIncome(e, category || 'Other', overrideDesc);
+      const result = handleAddIncome
+        ? await handleAddIncome(e, category || 'Other', overrideDesc)
+        : false;
+      if (result && onPushUndo) {
+        onPushUndo(buildUndoEntry({
+          result,
+          txType: 'Income',
+          txAmount,
+          txCategory: category || 'Other',
+          txSubcategory: '',
+          txDesc: overrideDesc !== null ? overrideDesc : description,
+        }));
       }
-    } else {
-      handleAddTransaction(e, overrideDesc);
+      setSelectedTemplateId(null);
+      setIsTemplateSelected(false);
+      return;
+    }
+
+    // Check cycle break before saving an Expense
+    const hasValidAmountInput = Boolean(calcHistory) || (Boolean(amount) && !Number.isNaN(parseFloat(amount)));
+    const matchedTpl = hasValidAmountInput
+      ? findMatchingTrackedTemplate({
+          templates,
+          selectedTemplateId,
+          type,
+          category,
+          subcategory,
+          description,
+        })
+      : null;
+
+    const cycleStatus = matchedTpl ? getCycleStatus(matchedTpl, date) : null;
+
+    if (matchedTpl && cycleStatus?.isEarlyBreak) {
+      setPendingCycleBreak({
+        template: matchedTpl,
+        cycleStatus,
+      });
+      return;
+    }
+
+    const result = await handleAddTransaction(e, overrideDesc);
+    if (result) {
+      let templateUpdated = false;
+      if (matchedTpl && cycleStatus) {
+        templateUpdated = await finalizeTrackedTemplateUpdate(matchedTpl, cycleStatus, false);
+      }
+      if (onPushUndo) {
+        onPushUndo(buildUndoEntry({
+          result,
+          txType: 'Expense',
+          txAmount,
+          txCategory: category,
+          txSubcategory: subcategory,
+          txDesc: overrideDesc !== null ? overrideDesc : description,
+          matchedTpl,
+          cycleStatus,
+          wasCycleBreak: false,
+          templateUpdated,
+        }));
+      }
+      setSelectedTemplateId(null);
+      setIsTemplateSelected(false);
     }
   };
 
@@ -268,18 +418,10 @@ const AddExpenseTab = ({
     if (!templates || templates.length === 0) return [];
 
     const getCycleStats = (tpl) => {
-      if (!tpl.trackCycle) return null;
-      const cycle = Number(tpl.cycleDays) || 30;
-      const lastPaidStr = tpl.lastPaidDate || new Date().toLocaleDateString('en-CA');
-      const lastPaid = new Date(lastPaidStr);
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      lastPaid.setHours(0, 0, 0, 0);
-      const diffTime = today.getTime() - lastPaid.getTime();
-      const daysPassed = Math.max(0, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
-      const daysLeft = cycle - daysPassed;
-      const isGoalReached = daysPassed >= cycle;
-      const progressPct = isGoalReached ? 100 : Math.min(100, Math.max(0, Math.round((daysPassed / cycle) * 100)));
+      const status = getCycleStatus(tpl);
+      if (!status) return null;
+
+      const { daysPassed, cycle, daysLeft, isGoalReached, progressPct, nextDueDateStr, lastPaidDateStr } = status;
 
       // Concept: "Stayed X days without breaking this expense!"
       let streakBadge = daysPassed === 0 ? '🌱 Day 0' : `🔥 ${daysPassed}d Unbroken`;
@@ -289,11 +431,11 @@ const AddExpenseTab = ({
       let subGoalText = `${daysLeft}d to ${cycle}d goal`;
 
       if (isGoalReached) {
-        streakBadge = `🏆 ${daysPassed}d Unbroken!`;
-        badgeColor = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-sm shadow-emerald-500/20 font-black';
-        statusColor = 'bg-gradient-to-r from-emerald-500 to-teal-400 shadow-[0_0_10px_rgba(16,185,129,0.5)]';
-        textColor = 'text-emerald-400 font-extrabold';
-        subGoalText = `✓ ${cycle}d Goal Hit! (+${daysPassed - cycle}d)`;
+        streakBadge = '✓ You Can Spend Now';
+        badgeColor = 'bg-emerald-500/25 text-emerald-200 border-emerald-400/50 shadow-sm shadow-emerald-500/25 font-black';
+        statusColor = 'bg-gradient-to-r from-emerald-400 to-teal-300 shadow-[0_0_12px_rgba(52,211,153,0.6)]';
+        textColor = 'text-emerald-300 font-extrabold';
+        subGoalText = `✓ ${cycle}d Cycle Complete (+${daysPassed - cycle}d)`;
       } else if (daysPassed === 0) {
         badgeColor = 'bg-gray-800 text-gray-400 border-gray-700/60';
         statusColor = 'bg-gray-700';
@@ -306,6 +448,8 @@ const AddExpenseTab = ({
         daysLeft,
         isGoalReached,
         progressPct,
+        nextDueDateStr,
+        lastPaidDateStr,
         streakBadge,
         subGoalText,
         statusColor,
@@ -338,6 +482,23 @@ const AddExpenseTab = ({
   const renderTemplateCard = (tpl, isExpanded) => {
     const isSelected = selectedTemplateId === tpl.id;
     const cycleInfo = tpl._cycleInfo;
+    const isCycleReady = Boolean(cycleInfo?.isGoalReached);
+
+    const cardSurfaceClass = isCycleReady
+      ? isSelected
+        ? 'bg-gradient-to-br from-emerald-900/85 via-teal-950/90 to-[#061c1a] border-emerald-400 ring-2 ring-emerald-400/40 shadow-emerald-900/50'
+        : 'bg-gradient-to-br from-emerald-950/85 via-[#072420]/90 to-[#061817]/90 hover:from-emerald-900/75 hover:via-[#0a302b] hover:to-[#07201e] border-emerald-500/50 hover:border-emerald-400/80 shadow-emerald-950/40'
+      : isSelected
+        ? 'bg-purple-950/30 border-purple-500 ring-2 ring-purple-500/30 shadow-purple-900/30'
+        : 'bg-gradient-to-br from-[#101726]/90 via-[#0d1320]/90 to-[#080d17]/90 hover:from-[#151f33] hover:to-[#0e1626] border-gray-800/80 hover:border-purple-500/30';
+
+    const iconBoxClass = isCycleReady
+      ? isSelected
+        ? 'bg-emerald-500 text-white border-emerald-300 shadow-md shadow-emerald-900/40'
+        : 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300 group-hover/btn:bg-emerald-500/30'
+      : isSelected
+        ? 'bg-purple-600 text-white border-purple-400 shadow-md shadow-purple-900/40'
+        : 'bg-purple-500/10 border-purple-500/20 text-purple-400 group-hover/btn:bg-purple-500/20';
 
     return (
       <button
@@ -354,24 +515,39 @@ const AddExpenseTab = ({
           setIsTemplateSelected(true);
           setSelectedTemplateId(tpl.id);
         }}
-        className={`bg-gradient-to-br from-[#101726]/90 via-[#0d1320]/90 to-[#080d17]/90 hover:from-[#151f33] hover:to-[#0e1626] border rounded-2xl p-3 flex flex-col justify-between transition-all text-left group/btn shadow-xl active:scale-95 cursor-pointer relative overflow-hidden backdrop-blur-sm ${
-          isExpanded ? 'w-full' : 'w-[205px] sm:w-[230px] shrink-0'
-        } ${isSelected ? 'border-purple-500 ring-2 ring-purple-500/30 bg-purple-950/30 shadow-purple-900/30' : 'border-gray-800/80 hover:border-purple-500/30'}`}
+        className={`border rounded-2xl p-3 flex flex-col justify-between transition-all text-left group/btn shadow-xl active:scale-95 cursor-pointer relative overflow-hidden backdrop-blur-sm ${
+          isExpanded ? 'w-full' : 'w-[215px] sm:w-[240px] shrink-0'
+        } ${cardSurfaceClass}`}
       >
+        {isCycleReady && (
+          <div className="mb-2 flex items-center justify-between gap-1.5 w-full">
+            <span
+              className={`text-[9px] px-2 py-0.5 rounded-full border flex items-center gap-1 tracking-wide uppercase ${cycleInfo.badgeColor}`}
+              title={`Cycle complete (${cycleInfo.daysPassed}d passed / ${cycleInfo.cycle}d cycle). You can spend now without breaking the cycle!`}
+            >
+              {cycleInfo.streakBadge}
+            </span>
+          </div>
+        )}
+
         <div className="flex items-start justify-between gap-1.5 w-full">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <div className={`p-2 rounded-xl border shrink-0 transition-colors ${isSelected ? 'bg-purple-600 text-white border-purple-400 shadow-md shadow-purple-900/40' : 'bg-purple-500/10 border-purple-500/20 text-purple-400 group-hover/btn:bg-purple-500/20'}`}>
+            <div className={`p-2 rounded-xl border shrink-0 transition-colors ${iconBoxClass}`}>
               <Bookmark className="w-3.5 h-3.5" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-gray-200 truncate group-hover/btn:text-white transition-colors">{tpl.name}</p>
+              <p className={`text-xs font-bold truncate transition-colors ${isCycleReady ? 'text-emerald-50 group-hover/btn:text-white' : 'text-gray-200 group-hover/btn:text-white'}`}>
+                {tpl.name}
+              </p>
               {tpl.amount && (
-                <p className="text-[10px] font-black font-mono text-purple-300 mt-0.5">Rs. {formatLKR(tpl.amount)}</p>
+                <p className={`text-[10px] font-black font-mono mt-0.5 ${isCycleReady ? 'text-emerald-300' : 'text-purple-300'}`}>
+                  Rs. {formatLKR(tpl.amount)}
+                </p>
               )}
             </div>
           </div>
-          {cycleInfo && (
-            <span className={`text-[9px] px-2 py-0.5 rounded-full font-bold shrink-0 flex items-center gap-1 ${cycleInfo.badgeColor}`} title={`You stayed ${cycleInfo.daysPassed} days without breaking this expense!`}>
+          {cycleInfo && !isCycleReady && (
+            <span className={`text-[9px] px-2 py-0.5 rounded-full font-bold shrink-0 flex items-center gap-1 border ${cycleInfo.badgeColor}`} title={`You stayed ${cycleInfo.daysPassed} days without breaking this expense!`}>
               {cycleInfo.streakBadge}
             </span>
           )}
@@ -379,18 +555,18 @@ const AddExpenseTab = ({
 
         {/* Cycle Progress Bar */}
         {cycleInfo && (
-          <div className="w-full mt-2.5 pt-2 border-t border-gray-800/60">
+          <div className={`w-full mt-2.5 pt-2 border-t ${isCycleReady ? 'border-emerald-500/25' : 'border-gray-800/60'}`}>
             <div className="flex items-center justify-between text-[9px] mb-1.5">
               <span className="text-gray-300 font-medium flex items-center gap-1">
-                <span className="text-gray-500 uppercase text-[8px] font-bold">Streak:</span>
-                <span className="text-amber-300 font-bold">{cycleInfo.daysPassed}d</span>
-                <span className="text-gray-600">/ {cycleInfo.cycle}d</span>
+                <span className={`uppercase text-[8px] font-bold ${isCycleReady ? 'text-emerald-400/80' : 'text-gray-500'}`}>Days:</span>
+                <span className={`font-bold ${isCycleReady ? 'text-emerald-200' : 'text-amber-300'}`}>{cycleInfo.daysPassed}d</span>
+                <span className={isCycleReady ? 'text-emerald-500/70' : 'text-gray-600'}>/ {cycleInfo.cycle}d</span>
               </span>
               <span className={`text-[9px] font-bold ${cycleInfo.textColor}`}>
                 {cycleInfo.subGoalText}
               </span>
             </div>
-            <div className="w-full h-1.5 bg-gray-950 rounded-full overflow-hidden shadow-inner mb-2 border border-gray-800/60">
+            <div className={`w-full h-1.5 rounded-full overflow-hidden shadow-inner mb-2 border ${isCycleReady ? 'bg-emerald-950/90 border-emerald-500/30' : 'bg-gray-950 border-gray-800/60'}`}>
               <div 
                 className={`h-full rounded-full transition-all duration-500 ${cycleInfo.statusColor}`}
                 style={{ width: `${cycleInfo.progressPct}%` }}
@@ -398,11 +574,15 @@ const AddExpenseTab = ({
             </div>
             {/* Cycle Breaks Row on Card */}
             <div className="flex items-center justify-between text-[9px] pt-0.5">
-              <span className="text-gray-500 text-[8.5px] uppercase font-bold tracking-wider">Breaks Count:</span>
+              <span className={`font-mono font-bold ${isCycleReady ? 'text-emerald-300/90' : 'text-gray-500'}`} title={`Last: ${cycleInfo.lastPaidDateStr} • Next allowed: ${cycleInfo.nextDueDateStr}`}>
+                Next: <span className={isCycleReady ? 'text-emerald-200' : 'text-gray-300'}>{cycleInfo.nextDueDateStr}</span>
+              </span>
               <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold flex items-center gap-1 ${
                 (tpl.cycleBreakCount || 0) > 0 
                   ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' 
-                  : 'bg-gray-900 text-gray-500 border border-gray-800'
+                  : isCycleReady
+                    ? 'bg-emerald-950/70 text-emerald-300 border border-emerald-500/30'
+                    : 'bg-gray-900 text-gray-500 border border-gray-800'
               }`}>
                 <span>💔</span>
                 <span>{tpl.cycleBreakCount || 0}</span>
@@ -587,6 +767,8 @@ const AddExpenseTab = ({
                             setCategory(''); 
                             setSubcategory(''); 
                             setForceCatClosed(false);
+                            setSelectedTemplateId(null);
+                            setIsTemplateSelected(false);
                           }}
                         >
                           <div className="flex items-center gap-3">
@@ -616,6 +798,8 @@ const AddExpenseTab = ({
                                 setCategory(''); 
                                 setSubcategory(''); 
                                 setForceCatClosed(false);
+                                setSelectedTemplateId(null);
+                                setIsTemplateSelected(false);
                               }} 
                               className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-gray-400 hover:text-white bg-gray-800 px-3 py-1.5 rounded-full border border-gray-700 transition-all z-10 hover:shadow-md cursor-pointer"
                             >
@@ -696,7 +880,7 @@ const AddExpenseTab = ({
                             <button 
                               key={c.id} 
                               type="button" 
-                              onClick={() => { setCategory(c.name); setSubcategory(''); setIsTemplateSelected(false); setForceCatClosed(false); }} 
+                              onClick={() => { setCategory(c.name); setSubcategory(''); setIsTemplateSelected(false); setSelectedTemplateId(null); setForceCatClosed(false); }} 
                               className={`py-3 px-2 rounded-2xl flex flex-col items-center justify-center gap-2 transition-all text-center border shadow-lg group/btn overflow-hidden cursor-pointer ${
                                 isSelected 
                                   ? 'bg-blue-600/20 border-blue-500 shadow-blue-500/20 ring-2 ring-blue-500/30' 
@@ -936,7 +1120,7 @@ const AddExpenseTab = ({
           <div className="bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#030611] p-5 sm:p-6 rounded-[2rem] border border-gray-800/80 shadow-2xl flex flex-col h-full relative overflow-hidden group transition-all duration-500">
             <div className="absolute top-0 right-0 w-64 h-64 bg-purple-500/10 rounded-full blur-[100px] pointer-events-none group-hover:bg-purple-500/20 transition-all duration-700"></div>
 
-            <div className="flex items-center justify-between mb-5 flex-shrink-0 relative z-10">
+            <div className="flex items-center justify-between mb-4 flex-shrink-0 relative z-10">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 bg-purple-500/10 rounded-xl border border-purple-500/20 shadow-inner">
                   <Clock className="w-4 h-4 text-purple-400" />
@@ -973,6 +1157,73 @@ const AddExpenseTab = ({
                   );
                 })()}
               </div>
+            </div>
+
+            {/* Undo Bar (Top of Recent Activity) */}
+            <div className={`mb-3.5 flex-shrink-0 relative z-10 rounded-2xl px-3 py-2 flex items-center justify-between gap-2 border transition-all ${
+              undoStack.length > 0
+                ? 'bg-amber-500/10 border-amber-500/25'
+                : 'bg-gray-900/40 border-gray-800/60'
+            }`}>
+              <div className="flex items-center gap-2 min-w-0">
+                {undoStack.length > 0 ? (() => {
+                  const latest = undoStack[0];
+                  return (
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-[11px] text-gray-200 truncate">
+                        <span className="text-gray-400 font-semibold">Last:</span>{' '}
+                        <span className="font-bold text-white">{latest.label}</span>
+                        {' • '}
+                        <span className="font-mono font-bold text-amber-300">Rs. {formatLKR(latest.amount || 0)}</span>
+                      </span>
+                      {(latest.templateSnapshot?.wasCycleBreak || latest.createdTemplateId) && (
+                        <div className="flex items-center gap-1 mt-1">
+                          {latest.templateSnapshot?.wasCycleBreak && (
+                            <span className="text-[9px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30 px-1.5 py-0.5 rounded-full">
+                              💔 Cycle Break
+                            </span>
+                          )}
+                          {latest.createdTemplateId && (
+                            <span className="text-[9px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30 px-1.5 py-0.5 rounded-full">
+                              +Template
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })() : (
+                  <span className="text-[10px] font-medium text-gray-500 italic">No recent action to undo</span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={onUndoLastAction}
+                disabled={undoStack.length === 0 || isUndoing}
+                title={
+                  undoStack.length > 0
+                    ? `Undo last ${undoStack[0].type}: ${undoStack[0].label} (Rs. ${formatLKR(undoStack[0].amount || 0)})`
+                    : 'No recent action to undo'
+                }
+                className={`border font-black tracking-widest uppercase py-1.5 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 shrink-0 text-[10px] ${
+                  undoStack.length > 0 && !isUndoing
+                    ? 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 hover:text-amber-200 border-amber-500/40 active:scale-[0.96] cursor-pointer shadow-sm shadow-amber-950/30'
+                    : 'bg-gray-900/60 text-gray-600 border-gray-800 cursor-not-allowed'
+                }`}
+              >
+                {isUndoing ? (
+                  <span className="w-3 h-3 border-2 border-amber-300/30 border-t-amber-300 rounded-full animate-spin" />
+                ) : (
+                  <Undo2 className="w-3 h-3" />
+                )}
+                <span>Undo</span>
+                {undoStack.length > 1 && (
+                  <span className="text-[9px] font-mono bg-amber-500/30 text-amber-100 px-1.5 py-0.2 rounded-full border border-amber-400/30 leading-tight">
+                    {undoStack.length}
+                  </span>
+                )}
+              </button>
             </div>
 
             <div className="relative overflow-y-auto hide-scrollbar flex-1 pr-1 z-10 pt-1 space-y-4">
@@ -1098,6 +1349,15 @@ const AddExpenseTab = ({
         </div>
       </div>
       </div>
+
+      <CycleBreakModal
+        isOpen={Boolean(pendingCycleBreak)}
+        template={pendingCycleBreak?.template}
+        cycleStatus={pendingCycleBreak?.cycleStatus}
+        isConfirming={isConfirmingBreak}
+        onConfirm={handleConfirmCycleBreak}
+        onCancel={handleCancelCycleBreak}
+      />
     </div>
   );
 };

@@ -9,6 +9,7 @@ import {
   Flame,
   Zap
 } from 'lucide-react';
+import { getCycleStatus } from '../../utils/cycle';
 
 export default function CycleBreaksWidget({ templates = [], formatLKR }) {
   const [filter, setFilter] = useState('all'); // 'all' | 'streaks' | 'goals' | 'breaks'
@@ -20,26 +21,17 @@ export default function CycleBreaksWidget({ templates = [], formatLKR }) {
   // Calculate stats & days unbroken for each template
   const templatesWithStreaks = useMemo(() => {
     return trackedTemplates.map(tpl => {
-      const cycle = Number(tpl.cycleDays) || 30;
-      const lastPaidStr = tpl.lastPaidDate || new Date().toLocaleDateString('en-CA');
-      const lastPaid = new Date(lastPaidStr);
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      lastPaid.setHours(0, 0, 0, 0);
-      const diffTime = today.getTime() - lastPaid.getTime();
-      const daysPassed = Math.max(0, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
-      const daysLeft = cycle - daysPassed;
-      const isGoalReached = daysPassed >= cycle;
-      const progressPct = isGoalReached ? 100 : Math.min(100, Math.max(0, Math.round((daysPassed / cycle) * 100)));
-
+      const status = getCycleStatus(tpl);
       return {
         ...tpl,
-        cycle,
-        daysPassed,
-        daysLeft,
-        isGoalReached,
-        progressPct,
-        breakCount: tpl.cycleBreakCount || 0
+        cycle: status.cycle,
+        daysPassed: status.daysPassed,
+        daysLeft: status.daysLeft,
+        isGoalReached: status.isGoalReached,
+        progressPct: status.progressPct,
+        nextDueDateStr: status.nextDueDateStr,
+        lastPaidDateStr: status.lastPaidDateStr,
+        breakCount: status.breakCount
       };
     });
   }, [trackedTemplates]);
@@ -278,9 +270,9 @@ export default function CycleBreaksWidget({ templates = [], formatLKR }) {
             let barGradient = 'from-amber-500 to-orange-500';
 
             if (isGoalMet) {
-              badgeStyles = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 font-black';
-              streakLabel = `🏆 ${item.daysPassed}d Goal Hit!`;
-              barGradient = 'from-emerald-500 to-teal-400 shadow-[0_0_10px_rgba(16,185,129,0.4)]';
+              badgeStyles = 'bg-emerald-500/25 text-emerald-200 border-emerald-400/50 font-black uppercase tracking-wide';
+              streakLabel = '✓ You Can Spend Now';
+              barGradient = 'from-emerald-400 to-teal-300 shadow-[0_0_10px_rgba(52,211,153,0.5)]';
             } else if (item.daysPassed === 0) {
               badgeStyles = 'bg-gray-800 text-gray-400 border-gray-700/60';
               barGradient = 'from-gray-700 to-gray-600';
@@ -290,10 +282,10 @@ export default function CycleBreaksWidget({ templates = [], formatLKR }) {
               <div 
                 key={item.id} 
                 className={`border rounded-2xl p-4 transition-all duration-300 flex flex-col justify-between shadow-lg relative group/card ${
-                  hasBroken 
+                  isGoalMet
+                    ? 'bg-gradient-to-br from-emerald-950/85 via-[#072420]/90 to-[#061817]/90 border-emerald-500/50 hover:border-emerald-400/80 hover:shadow-emerald-950/50'
+                    : hasBroken 
                     ? 'bg-gradient-to-br from-gray-900/80 via-gray-900/60 to-gray-950/80 border-rose-500/30 hover:border-rose-500/50 hover:shadow-rose-950/30' 
-                    : isGoalMet
-                    ? 'bg-gradient-to-br from-gray-900/80 via-gray-900/60 to-gray-950/80 border-emerald-500/30 hover:border-emerald-500/50 hover:shadow-emerald-950/30'
                     : 'bg-gradient-to-br from-gray-900/70 via-gray-900/50 to-gray-950/70 border-gray-800/80 hover:border-gray-700/80'
                 }`}
               >

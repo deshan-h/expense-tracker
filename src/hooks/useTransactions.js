@@ -92,7 +92,7 @@ export const useTransactions = (user) => {
     try {
       const { category_id, subcategory_id } = await resolveCategoryIds(data.category, data.subcategory);
 
-      const { error } = await supabase
+      const { data: inserted, error } = await supabase
         .from('transactions')
         .insert([{
           type: 'Expense',
@@ -102,13 +102,15 @@ export const useTransactions = (user) => {
           description: data.description || '',
           date: new Date(data.date).toISOString(),
           is_tracked: data.isTracked ?? true
-        }]);
+        }])
+        .select('id')
+        .single();
 
       if (error) throw error;
 
       toast.success(`Expense recorded successfully!`);
       playSuccessSound();
-      return true;
+      return inserted || true;
     } catch (error) {
       console.error("Error adding expense: ", error);
       toast.error("Failed to record expense.");
@@ -121,7 +123,7 @@ export const useTransactions = (user) => {
     try {
       const { category_id, subcategory_id } = await resolveCategoryIds(data.category, data.subcategory);
 
-      const { error } = await supabase
+      const { data: inserted, error } = await supabase
         .from('transactions')
         .insert([{
           type: 'Income',
@@ -131,13 +133,15 @@ export const useTransactions = (user) => {
           description: data.description || '',
           date: new Date(data.date).toISOString(),
           is_tracked: true
-        }]);
+        }])
+        .select('id')
+        .single();
 
       if (error) throw error;
 
       toast.success(`Income recorded successfully!`);
       playSuccessSound();
-      return true;
+      return inserted || true;
     } catch (error) {
       console.error("Error adding income: ", error);
       toast.error("Failed to record income.");
@@ -146,7 +150,7 @@ export const useTransactions = (user) => {
     }
   }, []);
 
-  const deleteTransaction = useCallback(async (id) => {
+  const deleteTransaction = useCallback(async (id, options = {}) => {
     try {
       const { error } = await supabase
         .from('transactions')
@@ -155,8 +159,10 @@ export const useTransactions = (user) => {
 
       if (error) throw error;
 
-      toast.success("Transaction deleted.");
-      playSuccessSound();
+      if (!options.silent) {
+        toast.success("Transaction deleted.");
+        playSuccessSound();
+      }
       return true;
     } catch (error) {
       console.error("Error deleting transaction: ", error);

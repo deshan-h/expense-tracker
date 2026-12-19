@@ -8,7 +8,8 @@ import Login from './components/Login';
 
 // Utils
 import { formatLKR } from './utils/formatters';
-import { Toaster } from 'react-hot-toast';
+import { playSuccessSound } from './utils/sounds';
+import toast, { Toaster } from 'react-hot-toast';
 
 // Custom Hooks
 import { useAuth } from './hooks/useAuth';
@@ -53,6 +54,8 @@ function App() {
   const [date, setDate] = useState(new Date().toLocaleDateString('en-CA'));
   const [time, setTime] = useState(new Date().toTimeString().slice(0, 5));
   const [isTracked, setIsTracked] = useState(true);
+  const [undoStack, setUndoStack] = useState([]);
+  const [isUndoing, setIsUndoing] = useState(false);
 
   // Category Form State
   const [newCategoryName, setNewCategoryName] = useState('');
@@ -89,7 +92,7 @@ function App() {
   const { wishlistItems, loading: wishlistLoading, addWishlistItem, completeWishlistItem, deleteWishlistItem, addSubItemToWishlist } = useWishlist(user, addExpense);
 
   const handleAddTransaction = useCallback(async (e, overrideDesc = null) => {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
     let finalAmount = amount;
     if (calcHistory) {
       try {
@@ -102,7 +105,7 @@ function App() {
         console.error("Invalid expression");
       }
     }
-    if (!finalAmount || isNaN(parseFloat(finalAmount))) return;
+    if (!finalAmount || isNaN(parseFloat(finalAmount))) return false;
     
     const fullDate = `${date}T${time}`;
     const finalDesc = overrideDesc !== null ? overrideDesc : description;
@@ -116,10 +119,11 @@ function App() {
       setTime(new Date().toTimeString().slice(0, 5));
       setIsTracked(true);
     }
+    return success;
   }, [amount, calcHistory, category, subcategory, description, date, time, isTracked, addExpense]);
 
   const handleAddIncomeLocal = useCallback(async (e, incomeCategory, overrideDesc = null) => {
-    e.preventDefault();
+    if (e && e.preventDefault) e.preventDefault();
     let finalAmount = amount;
     if (calcHistory) {
       try {
@@ -132,7 +136,7 @@ function App() {
         console.error("Invalid expression");
       }
     }
-    if (!finalAmount || isNaN(parseFloat(finalAmount))) return;
+    if (!finalAmount || isNaN(parseFloat(finalAmount))) return false;
     
     const fullDate = `${date}T${time}`;
     const finalDesc = overrideDesc !== null ? overrideDesc : description;
@@ -145,7 +149,74 @@ function App() {
       setDate(new Date().toLocaleDateString('en-CA'));
       setTime(new Date().toTimeString().slice(0, 5));
     }
+    return success;
   }, [amount, calcHistory, description, date, time, addIncome]);
+
+  const pushUndoAction = useCallback((action) => {
+    if (!action) return;
+    setUndoStack((prev) => [action, ...prev].slice(0, 10));
+  }, []);
+
+  const handleDeleteTransactionLocal = useCallback(async (id) => {
+    const ok = await deleteTransaction(id);
+    if (ok) {
+      setUndoStack((prev) => prev.filter((item) => item.transactionId !== id));
+    }
+    return ok;
+  }, [deleteTransaction]);
+
+  const handleUndoLastAction = useCallback(async () => {
+    if (isUndoing || undoStack.length === 0) return false;
+    const action = undoStack[0];
+    setIsUndoing(true);
+
+    try {
+      let txOk = true;
+      if (action.transactionId) {
+        txOk = await deleteTransaction(action.transactionId, { silent: true });
+      }
+      if (!txOk) return false;
+
+      let templateRestored = false;
+      if (action.templateSnapshot?.id) {
+        templateRestored = await updateTemplate(action.templateSnapshot.id, {
+          lastPaidDate: action.templateSnapshot.prevLastPaidDate,
+          cycleBreakCount: action.templateSnapshot.prevBreakCount,
+        });
+      }
+
+      if (action.createdTemplateId) {
+        await deleteTemplate(action.createdTemplateId, { silent: true });
+      }
+
+      setUndoStack((prev) => prev.slice(1));
+      playSuccessSound();
+
+      const amountText = `Rs. ${formatLKR(action.amount || 0)}`;
+      if (action.templateSnapshot && action.templateSnapshot.wasCycleBreak && templateRestored) {
+        const lastText = action.templateSnapshot.prevLastPaidDate
+          ? `, last: ${action.templateSnapshot.prevLastPaidDate}`
+          : '';
+        toast.success(
+          `Undone! Removed ${amountText} & reverted "${action.templateSnapshot.name}" cycle break (breaks: ${action.templateSnapshot.prevBreakCount}${lastText}).`,
+          { duration: 5000, icon: '↩️' }
+        );
+      } else if (action.templateSnapshot && templateRestored) {
+        toast.success(
+          `Undone! Removed ${amountText} & restored "${action.templateSnapshot.name}" cycle.`,
+          { duration: 4000, icon: '↩️' }
+        );
+      } else {
+        toast.success(
+          `Undone! Removed ${amountText}${action.label ? ` (${action.label})` : ''}.`,
+          { duration: 3500, icon: '↩️' }
+        );
+      }
+      return true;
+    } finally {
+      setIsUndoing(false);
+    }
+  }, [isUndoing, undoStack, deleteTransaction, updateTemplate, deleteTemplate]);
 
   const handleAddLentMoneyLocal = useCallback(async (e, customDebtType) => {
     if (e && e.preventDefault) e.preventDefault();
@@ -492,8 +563,12 @@ function App() {
                 updateTemplate={updateTemplate}
                 transactions={transactions}
                 formatLKR={formatLKR}
-                handleDeleteTransaction={deleteTransaction}
+                handleDeleteTransaction={handleDeleteTransactionLocal}
                 addSchedule={addSchedule}
+                undoStack={undoStack}
+                isUndoing={isUndoing}
+                onPushUndo={pushUndoAction}
+                onUndoLastAction={handleUndoLastAction}
               />
             </Suspense>
           </TabsContent>
@@ -506,7 +581,7 @@ function App() {
                 lentMoney={lentMoney}
                 savings={savings}
                 formatLKR={formatLKR}
-                handleDeleteTransaction={deleteTransaction}
+                handleDeleteTransaction={handleDeleteTransactionLocal}
                 handleDeleteLentHistoryEntry={deleteLentHistoryEntry}
                 deleteSaving={deleteSaving}
                 updateTransaction={updateTransaction}
