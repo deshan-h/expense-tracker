@@ -4,6 +4,7 @@ import {
   ArrowRight, Check, Plus, ChevronDown, ChevronUp, Award
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import SelectDropdown from '../components/ui/SelectDropdown';
 
 export default function WishlistTab({ 
   wishlistItems = [], 
@@ -122,12 +123,10 @@ export default function WishlistTab({
   }
 
   return (
-    <div className="w-[100vw] relative left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] pb-20 overflow-x-hidden">
-      <div className="px-4 md:px-8 py-4 w-full max-w-[1600px] mx-auto space-y-6">
+    <div className="space-y-5">
+      <div className="space-y-6">
         
         {/* Full-tab Ambient Glows */}
-        <div className="absolute top-[5%] left-[10%] w-[35vw] h-[35vw] bg-amber-600/10 rounded-full blur-[140px] pointer-events-none"></div>
-        <div className="absolute top-[20%] right-[10%] w-[35vw] h-[35vw] bg-purple-600/10 rounded-full blur-[140px] pointer-events-none"></div>
 
         {/* 1. TOP 3 SUMMARY CARDS (MATCHING LENT, SAVINGS & SCHEDULES TABS) */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -135,24 +134,23 @@ export default function WishlistTab({
           {/* Card 1: Pending Goals */}
           <div 
             onClick={() => setActiveFilter('pending')}
-            className={`cursor-pointer bg-gradient-to-br from-[#0f172a] to-[#020617] p-4 sm:p-5 rounded-[1.5rem] border ${
-              activeFilter === 'pending' ? 'border-amber-500 ring-2 ring-amber-500/30' : 'border-gray-800/80 hover:border-gray-700'
-            } shadow-xl relative overflow-hidden transition-all duration-300 group`}
+            className={`cursor-pointer bg-[#111622] p-4 sm:p-5 rounded-2xl border ${
+              activeFilter === 'pending' ? 'border-amber-500 ring-2 ring-amber-500/30' : 'border-white/[0.06] hover:border-white/[0.08]'
+            } relative overflow-hidden transition-all duration-300 group`}
           >
-            <div className="absolute top-0 right-0 w-28 h-28 bg-amber-500/10 rounded-full blur-2xl pointer-events-none"></div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
+              <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-widest flex items-center gap-1.5">
                 <Target className="w-3.5 h-3.5 text-amber-400" /> Pending Goals & Plans
               </span>
-              <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400">
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400">
                 {pendingItems.length} In Progress
               </span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black text-white">
-              <span className="text-xs text-gray-500 font-semibold mr-1">Rs.</span>
+            <h2 className="text-xl sm:text-2xl font-semibold text-white">
+              <span className="text-xs text-[#64748B] font-semibold mr-1">Rs.</span>
               {formatLKR(totalEstimatedPending)}
             </h2>
-            <div className="flex items-center justify-between text-[11px] text-gray-500 mt-1">
+            <div className="flex items-center justify-between text-[11px] text-[#64748B] mt-1">
               <span>Total Estimated Cost</span>
               <span className="text-amber-400 font-medium">{pendingItems.length} Unfulfilled</span>
             </div>
@@ -161,24 +159,23 @@ export default function WishlistTab({
           {/* Card 2: Completed Goals */}
           <div 
             onClick={() => setActiveFilter('completed')}
-            className={`cursor-pointer bg-gradient-to-br from-[#0f172a] to-[#020617] p-4 sm:p-5 rounded-[1.5rem] border ${
-              activeFilter === 'completed' ? 'border-emerald-500 ring-2 ring-emerald-500/30' : 'border-gray-800/80 hover:border-gray-700'
-            } shadow-xl relative overflow-hidden transition-all duration-300 group`}
+            className={`cursor-pointer bg-[#111622] p-4 sm:p-5 rounded-2xl border ${
+              activeFilter === 'completed' ? 'border-emerald-500 ring-2 ring-emerald-500/30' : 'border-white/[0.06] hover:border-white/[0.08]'
+            } relative overflow-hidden transition-all duration-300 group`}
           >
-            <div className="absolute top-0 right-0 w-28 h-28 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none"></div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
+              <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-widest flex items-center gap-1.5">
                 <CheckCircle className="w-3.5 h-3.5 text-emerald-400" /> Completed Goals
               </span>
-              <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400">
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400">
                 {completedItems.length} Achieved
               </span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black text-emerald-400">
-              <span className="text-xs text-gray-500 font-semibold mr-1">Rs.</span>
+            <h2 className="text-xl sm:text-2xl font-semibold text-emerald-400">
+              <span className="text-xs text-[#64748B] font-semibold mr-1">Rs.</span>
               {formatLKR(totalActualCompleted)}
             </h2>
-            <div className="flex items-center justify-between text-[11px] text-gray-500 mt-1">
+            <div className="flex items-center justify-between text-[11px] text-[#64748B] mt-1">
               <span>Actual funds invested</span>
               <span className="text-emerald-400 font-medium">{completedItems.length} Items bought</span>
             </div>
@@ -187,26 +184,25 @@ export default function WishlistTab({
           {/* Card 3: Completion Rate & Total Goals */}
           <div 
             onClick={() => setActiveFilter('all')}
-            className={`cursor-pointer bg-gradient-to-br from-[#0f172a] to-[#020617] p-4 sm:p-5 rounded-[1.5rem] border ${
-              activeFilter === 'all' ? 'border-purple-500 ring-2 ring-purple-500/30' : 'border-gray-800/80 hover:border-gray-700'
-            } shadow-xl relative overflow-hidden transition-all duration-300 group`}
+            className={`cursor-pointer bg-[#111622] p-4 sm:p-5 rounded-2xl border ${
+              activeFilter === 'all' ? 'border-purple-500 ring-2 ring-purple-500/30' : 'border-white/[0.06] hover:border-white/[0.08]'
+            } relative overflow-hidden transition-all duration-300 group`}
           >
-            <div className="absolute top-0 right-0 w-28 h-28 bg-purple-500/10 rounded-full blur-2xl pointer-events-none"></div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
+              <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-widest flex items-center gap-1.5">
                 <Award className="w-3.5 h-3.5 text-purple-400" /> Goal Success Rate
               </span>
-              <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-400">
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-400">
                 {totalItemsCount} Total
               </span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black text-purple-400">
-              {completionRate}% <span className="text-xs text-gray-500 font-semibold uppercase">Achieved</span>
+            <h2 className="text-xl sm:text-2xl font-semibold text-purple-400">
+              {completionRate}% <span className="text-xs text-[#64748B] font-semibold uppercase">Achieved</span>
             </h2>
-            <div className="w-full h-1.5 bg-gray-800/80 rounded-full overflow-hidden mt-2 mb-1">
+            <div className="w-full h-1.5 bg-[#161B26] rounded-full overflow-hidden mt-2 mb-1">
               <div className="h-full bg-purple-500 rounded-full transition-all duration-1000" style={{ width: `${completionRate}%` }}></div>
             </div>
-            <div className="flex items-center justify-between text-[11px] text-gray-500">
+            <div className="flex items-center justify-between text-[11px] text-[#64748B]">
               <span>{completedItems.length} of {totalItemsCount} goals completed</span>
               <span className="text-purple-400 font-medium">{pendingItems.length} Remaining</span>
             </div>
@@ -215,16 +211,16 @@ export default function WishlistTab({
         </div>
 
         {/* 2. FILTER TABS & QUICK ADD BAR */}
-        <div className="bg-gray-900/60 backdrop-blur-xl p-3 rounded-[1.25rem] border border-gray-800/80 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-3 relative z-20">
+        <div className="bg-[#111622] p-3 rounded-2xl border border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-3 relative z-20">
           
           {/* Segment Selector */}
-          <div className="flex items-center bg-gray-950/80 p-1 rounded-xl border border-gray-800/80 w-full sm:w-auto">
+          <div className="flex items-center bg-[#0B0F19] p-1 rounded-xl border border-white/[0.06] w-full sm:w-auto">
             <button
               onClick={() => setActiveFilter('pending')}
               className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${
                 activeFilter === 'pending'
-                  ? 'bg-amber-600 text-white shadow-lg shadow-amber-900/30'
-                  : 'text-gray-400 hover:text-white hover:bg-gray-800/50'
+                  ? 'bg-amber-600 text-white '
+                  : 'text-[#94A3B8] hover:text-white hover:bg-[#161B26]'
               }`}
             >
               <Target className="w-3.5 h-3.5 text-amber-300" /> In Progress ({pendingItems.length})
@@ -233,8 +229,8 @@ export default function WishlistTab({
               onClick={() => setActiveFilter('completed')}
               className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${
                 activeFilter === 'completed'
-                  ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-900/30'
-                  : 'text-gray-400 hover:text-white hover:bg-gray-800/50'
+                  ? 'bg-emerald-600 text-white '
+                  : 'text-[#94A3B8] hover:text-white hover:bg-[#161B26]'
               }`}
             >
               <Check className="w-3.5 h-3.5 text-emerald-300" /> Completed ({completedItems.length})
@@ -243,8 +239,8 @@ export default function WishlistTab({
               onClick={() => setActiveFilter('all')}
               className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${
                 activeFilter === 'all'
-                  ? 'bg-gray-800 text-white shadow-lg'
-                  : 'text-gray-400 hover:text-white hover:bg-gray-800/50'
+                  ? 'bg-[#161B26] text-white '
+                  : 'text-[#94A3B8] hover:text-white hover:bg-[#161B26]'
               }`}
             >
               All Goals ({totalItemsCount})
@@ -255,7 +251,7 @@ export default function WishlistTab({
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <button
               onClick={() => setShowAddPlan(!showAddPlan)}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 text-xs font-bold bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-gray-950 px-4 py-2.5 rounded-xl shadow-lg shadow-amber-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
+              className="w-full sm:w-auto flex items-center justify-center gap-2 text-xs font-bold bg-[#3B82F6] hover:bg-[#2563EB] text-white text-white px-4 py-2.5 rounded-xl  hover:scale-[1.02] active:scale-[0.98] transition-all"
             >
               <PlusCircle className="w-4 h-4" />
               <span>{showAddPlan ? 'Close Form' : '+ Add New Wishlist Goal'}</span>
@@ -274,10 +270,10 @@ export default function WishlistTab({
               transition={{ duration: 0.2 }}
               className="relative z-40 overflow-visible"
             >
-              <div className="bg-gray-900/90 backdrop-blur-xl p-5 sm:p-6 rounded-[1.5rem] border border-gray-800/80 shadow-2xl relative z-40 overflow-visible">
+              <div className="bg-[#111622] p-5 sm:p-6 rounded-2xl border border-white/[0.06] relative z-40 overflow-visible">
                 
-                <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-800/60">
-                  <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+                <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/[0.06]">
+                  <span className="text-xs font-bold text-[#94A3B8] uppercase tracking-wider">
                     Add Future Goal / Purchase Wishlist
                   </span>
                   <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
@@ -289,14 +285,14 @@ export default function WishlistTab({
                   
                   {/* Name */}
                   <div className="sm:col-span-2 lg:col-span-3 space-y-1">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-1">Goal or Item Name</span>
-                    <div className="relative bg-gray-950/80 rounded-xl border border-gray-700/80 focus-within:border-amber-500 transition-all shadow-inner">
+                    <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider px-1">Goal or Item Name</span>
+                    <div className="relative bg-[#0B0F19] rounded-xl border border-white/[0.08] focus-within:border-amber-500 transition-all ">
                       <input 
                         type="text" 
                         required 
                         value={newItemName} 
                         onChange={(e) => setNewItemName(e.target.value)} 
-                        className="w-full h-[42px] bg-transparent px-4 text-sm font-bold text-white focus:outline-none placeholder-gray-500" 
+                        className="w-full h-[42px] bg-transparent px-4 text-sm font-bold text-white focus:outline-none placeholder-[#64748B]" 
                         placeholder="e.g. New Laptop, Motorcycle, Japan Trip, Smartwatch" 
                       />
                     </div>
@@ -304,9 +300,9 @@ export default function WishlistTab({
 
                   {/* Estimated Amount */}
                   <div className="sm:col-span-1 lg:col-span-2 space-y-1">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-1">Estimated Cost (Optional)</span>
-                    <div className="relative bg-gray-950/80 rounded-xl border border-gray-700/80 focus-within:border-amber-500 transition-all shadow-inner">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 font-bold text-xs">Rs.</span>
+                    <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider px-1">Estimated Cost (Optional)</span>
+                    <div className="relative bg-[#0B0F19] rounded-xl border border-white/[0.08] focus-within:border-amber-500 transition-all ">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B] font-bold text-xs">Rs.</span>
                       <input 
                         type="number" 
                         step="0.01" 
@@ -323,10 +319,10 @@ export default function WishlistTab({
                     <button 
                       type="submit" 
                       disabled={isSubmitting}
-                      className="w-full h-[42px] bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-400 hover:to-orange-500 text-gray-950 font-black rounded-xl transition-all shadow-lg hover:shadow-amber-500/25 active:scale-[0.98] flex items-center justify-center gap-2 uppercase tracking-wider text-xs"
+                      className="w-full h-[42px] bg-[#3B82F6] hover:bg-[#2563EB] text-white text-white font-semibold rounded-xl transition-all  active:scale-[0.98] flex items-center justify-center gap-2 uppercase tracking-wider text-xs"
                     >
                       {isSubmitting ? (
-                        <div className="w-4 h-4 border-2 border-gray-950 border-t-transparent rounded-full animate-spin"></div>
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                       ) : (
                         <>
                           <Target className="w-4 h-4" /> Save Goal
@@ -341,24 +337,24 @@ export default function WishlistTab({
         </AnimatePresence>
 
         {/* 4. WISHLIST ITEMS GRID / LIST */}
-        <div className="bg-gray-900/60 rounded-[1.5rem] border border-gray-800/80 shadow-2xl backdrop-blur-xl p-4 md:p-6 relative z-10">
-          <div className="flex items-center justify-between mb-6 pb-3 border-b border-gray-800/80">
-            <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2">
+        <div className="bg-[#111622] rounded-2xl border border-white/[0.06] p-4 md:p-6 relative z-10">
+          <div className="flex items-center justify-between mb-6 pb-3 border-b border-white/[0.06]">
+            <h3 className="text-xs font-bold text-[#94A3B8] uppercase tracking-widest flex items-center gap-2">
               <ListTodo className="w-4 h-4 text-amber-400" />
               {activeFilter === 'pending' && 'In Progress Goals & Plans'}
               {activeFilter === 'completed' && 'Completed & Purchased Goals'}
               {activeFilter === 'all' && 'All Wishlist Goals'}
-              <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-gray-800 text-gray-300">
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#161B26] text-[#CBD5E1]">
                 {displayedItems.length}
               </span>
             </h3>
           </div>
 
           {displayedItems.length === 0 ? (
-            <div className="w-full flex flex-col items-center justify-center text-gray-500 text-sm bg-gray-950/30 rounded-2xl border border-dashed border-gray-800/80 py-16">
-              <Target className="w-14 h-14 text-gray-700 mb-3 opacity-40" />
-              <p className="text-base font-bold text-gray-400">No {activeFilter} goals found.</p>
-              <p className="text-xs text-gray-600 mt-1">Add a new goal above to track your future milestones and aspirations!</p>
+            <div className="w-full flex flex-col items-center justify-center text-[#64748B] text-sm bg-[#0B0F19] rounded-2xl border border-dashed border-white/[0.06] py-16">
+              <Target className="w-14 h-14 text-[#475569] mb-3 opacity-40" />
+              <p className="text-base font-bold text-[#94A3B8]">No {activeFilter} goals found.</p>
+              <p className="text-xs text-[#64748B] mt-1">Add a new goal above to track your future milestones and aspirations!</p>
             </div>
           ) : (
             <div className="space-y-4">
@@ -372,18 +368,18 @@ export default function WishlistTab({
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.95 }}
-                      className={`border rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all shadow-lg ${
+                      className={`border rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all ${
                         isCompleted 
-                          ? 'bg-gray-950/30 border-gray-800/80 opacity-75 hover:opacity-100' 
-                          : 'bg-gray-950/60 border-gray-800/80 hover:border-amber-500/30'
+                          ? 'bg-[#0B0F19] border-white/[0.06] opacity-75 hover:opacity-100' 
+                          : 'bg-[#0B0F19] border-white/[0.06] hover:border-amber-500/30'
                       }`}
                     >
                       <div className="flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <h4 className={`text-base font-black ${isCompleted ? 'text-gray-300 line-through decoration-gray-600' : 'text-white'}`}>
+                          <h4 className={`text-base font-semibold ${isCompleted ? 'text-[#CBD5E1] line-through decoration-gray-600' : 'text-white'}`}>
                             {item.name}
                           </h4>
-                          <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded-full border ${
+                          <span className={`text-[9px] font-semibold uppercase px-2 py-0.5 rounded-full border ${
                             isCompleted ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
                           }`}>
                             {isCompleted ? 'Completed' : 'In Progress'}
@@ -391,12 +387,12 @@ export default function WishlistTab({
                         </div>
 
                         <div className="flex items-center gap-3 mt-1.5 flex-wrap">
-                          <span className={`text-xs font-bold ${isCompleted ? 'text-gray-500' : 'text-emerald-400'}`}>
+                          <span className={`text-xs font-bold ${isCompleted ? 'text-[#64748B]' : 'text-emerald-400'}`}>
                             Est. {formatLKR(item.estimatedCost || 0)}
                           </span>
                           {isCompleted && item.actualCost && (
                             <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-400">
-                              <ArrowRight className="w-3.5 h-3.5 text-gray-500" />
+                              <ArrowRight className="w-3.5 h-3.5 text-[#64748B]" />
                               <span>Actual: {formatLKR(item.actualCost)}</span>
                             </div>
                           )}
@@ -406,15 +402,15 @@ export default function WishlistTab({
                         {!isCompleted && (
                           <div className="mt-4 flex flex-col gap-2">
                             {item.subItems?.length > 0 && (
-                              <ul className="space-y-1.5 pl-3 border-l-2 border-gray-800 relative">
+                              <ul className="space-y-1.5 pl-3 border-l-2 border-white/[0.06] relative">
                                 {item.subItems.map((sub, i) => (
-                                  <li key={i} className="text-xs text-gray-300 flex items-center justify-between">
+                                  <li key={i} className="text-xs text-[#CBD5E1] flex items-center justify-between">
                                     <span className="flex items-center gap-2">
                                       <span className="w-1.5 h-1.5 bg-amber-500 rounded-full"></span>
                                       {sub.name}
                                     </span>
                                     {sub.estimatedCost ? (
-                                      <span className="text-[10px] font-bold text-gray-400 bg-gray-900 px-2 py-0.5 rounded-md border border-gray-800">
+                                      <span className="text-[10px] font-bold text-[#94A3B8] bg-[#111622] px-2 py-0.5 rounded-md border border-white/[0.06]">
                                         {formatLKR(sub.estimatedCost)}
                                       </span>
                                     ) : null}
@@ -429,10 +425,10 @@ export default function WishlistTab({
                                 setInlineSubItemName('');
                                 setInlineSubItemCost('');
                               }}
-                              className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider font-bold text-gray-500 hover:text-amber-400 transition-colors w-max"
+                              className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider font-bold text-[#64748B] hover:text-amber-400 transition-colors w-max"
                               title="Add Sub-item"
                             >
-                              <div className="p-0.5 rounded border border-dashed border-gray-600">
+                              <div className="p-0.5 rounded border border-dashed border-[#475569]">
                                 <Plus className="w-3 h-3" />
                               </div>
                               Add Sub-item (Milestone)
@@ -448,7 +444,7 @@ export default function WishlistTab({
                               onChange={e => setInlineSubItemName(e.target.value)}
                               onKeyPress={e => e.key === 'Enter' && handleInlineAddSubItem(item)}
                               placeholder="Milestone name"
-                              className="flex-1 bg-gray-900 border border-gray-700 text-gray-200 text-xs rounded-lg px-3 py-1.5 focus:outline-none focus:border-amber-500 transition-colors min-w-0"
+                              className="flex-1 bg-[#111622] border border-white/[0.08] text-[#E2E8F0] text-xs rounded-lg px-3 py-1.5 focus:outline-none focus:border-amber-500 transition-colors min-w-0"
                               autoFocus
                             />
                             <input 
@@ -457,11 +453,11 @@ export default function WishlistTab({
                               onChange={e => setInlineSubItemCost(e.target.value)}
                               onKeyPress={e => e.key === 'Enter' && handleInlineAddSubItem(item)}
                               placeholder="Cost (Opt)"
-                              className="w-24 bg-gray-900 border border-gray-700 text-gray-200 text-xs rounded-lg px-3 py-1.5 focus:outline-none focus:border-amber-500 transition-colors"
+                              className="w-24 bg-[#111622] border border-white/[0.08] text-[#E2E8F0] text-xs rounded-lg px-3 py-1.5 focus:outline-none focus:border-amber-500 transition-colors"
                             />
                             <button
                               onClick={() => handleInlineAddSubItem(item)}
-                              className="bg-amber-500 hover:bg-amber-400 text-gray-950 text-[10px] px-3 py-1.5 rounded-lg font-black transition-colors uppercase tracking-wider"
+                              className="bg-amber-500 hover:bg-amber-400 text-white text-[10px] px-3 py-1.5 rounded-lg font-semibold transition-colors uppercase tracking-wider"
                             >
                               Add
                             </button>
@@ -473,7 +469,7 @@ export default function WishlistTab({
                       <div className="flex items-center gap-3 self-end sm:self-center">
                         <button 
                           onClick={() => deleteWishlistItem(item.id)}
-                          className="p-2.5 text-gray-500 hover:text-red-400 hover:bg-red-400/10 rounded-xl transition-colors"
+                          className="p-2.5 text-[#64748B] hover:text-red-400 hover:bg-red-400/10 rounded-xl transition-colors"
                           title="Delete Goal"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -482,7 +478,7 @@ export default function WishlistTab({
                         {!isCompleted && (
                           <button 
                             onClick={() => handleOpenCompleteModal(item)}
-                            className="flex items-center gap-2 px-4 py-2.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 hover:border-emerald-500/40 rounded-xl transition-colors font-bold text-xs shadow-inner group/btn"
+                            className="flex items-center gap-2 px-4 py-2.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 hover:border-emerald-500/40 rounded-xl transition-colors font-bold text-xs group/btn"
                           >
                             <CheckCircle className="w-4 h-4 group-hover/btn:scale-110 transition-transform" />
                             Mark Complete
@@ -507,30 +503,30 @@ export default function WishlistTab({
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-gray-900/95 backdrop-blur-2xl border border-gray-700/50 p-6 md:p-8 rounded-[2rem] shadow-2xl max-w-md w-full relative overflow-hidden"
+              className="bg-[#111622] border border-white/[0.08] p-6 md:p-8 rounded-2xl max-w-md w-full relative overflow-hidden"
             >
-              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-400 to-teal-500"></div>
+              <div className="absolute top-0 left-0 w-full h-1 bg-[#10B981]"></div>
               
               <button 
                 onClick={() => setShowCompleteModal(false)}
-                className="absolute top-6 right-6 text-gray-500 hover:text-white transition-colors"
+                className="absolute top-6 right-6 text-[#64748B] hover:text-white transition-colors"
               >
                 <X className="w-6 h-6" />
               </button>
 
               <div className="mb-6">
-                <div className="w-12 h-12 bg-emerald-500/10 rounded-xl flex items-center justify-center mb-4 border border-emerald-500/20 shadow-inner">
+                <div className="w-12 h-12 bg-emerald-500/10 rounded-xl flex items-center justify-center mb-4 border border-emerald-500/20 ">
                   <CheckCircle className="w-6 h-6 text-emerald-400" />
                 </div>
-                <h3 className="text-xl font-black text-white tracking-wide mb-1">Complete Wishlist Goal</h3>
-                <p className="text-sm text-gray-400">"{completingItem.name}" will be logged as an actual expense transaction.</p>
+                <h3 className="text-xl font-semibold text-white tracking-wide mb-1">Complete Wishlist Goal</h3>
+                <p className="text-sm text-[#94A3B8]">"{completingItem.name}" will be logged as an actual expense transaction.</p>
               </div>
 
               <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-gray-400 uppercase tracking-wider pl-1">Actual Purchase Cost</label>
-                  <div className="relative bg-gray-950/80 rounded-xl border border-gray-700/80 focus-within:border-emerald-500 transition-all shadow-inner">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 font-bold text-sm">Rs.</span>
+                  <label className="text-xs font-bold text-[#94A3B8] uppercase tracking-wider pl-1">Actual Purchase Cost</label>
+                  <div className="relative bg-[#0B0F19] rounded-xl border border-white/[0.08] focus-within:border-emerald-500 transition-all ">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B] font-bold text-sm">Rs.</span>
                     <input 
                       type="number" 
                       step="0.01"
@@ -541,54 +537,48 @@ export default function WishlistTab({
                       autoFocus
                     />
                   </div>
-                  <p className="text-[10px] text-gray-500 pl-1 uppercase tracking-wider">
+                  <p className="text-[10px] text-[#64748B] pl-1 uppercase tracking-wider">
                     Original Estimate: {formatLKR(completingItem.estimatedCost || 0)}
                   </p>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-gray-400 uppercase tracking-wider pl-1">Expense Category</label>
-                  <div className="relative bg-gray-950/80 rounded-xl border border-gray-700/80 focus-within:border-emerald-500 transition-all shadow-inner">
-                    <select
-                      value={selectedCategory}
-                      onChange={(e) => {
-                        setSelectedCategory(e.target.value);
-                        setSelectedSubcategory('');
-                      }}
-                      className="w-full h-[46px] bg-transparent text-gray-200 text-sm font-semibold px-4 focus:outline-none appearance-none"
-                    >
-                      <option value="" disabled className="bg-gray-900">Select Category</option>
-                      {categories.map((cat) => (
-                        <option key={cat.id} value={cat.name} className="bg-gray-900">{cat.name}</option>
-                      ))}
-                    </select>
-                  </div>
+                  <label className="text-xs font-bold text-[#94A3B8] uppercase tracking-wider pl-1">Expense Category</label>
+                  <SelectDropdown
+                    value={selectedCategory}
+                    onChange={(val) => {
+                      setSelectedCategory(val);
+                      setSelectedSubcategory('');
+                    }}
+                    triggerClassName="bg-[#0B0F19] h-[44px]"
+                    placeholder="Select Category"
+                    options={categories.map((cat) => ({ value: cat.name, label: cat.name }))}
+                  />
                 </div>
 
                 {activeCategoryObj && activeCategoryObj.subcategories?.length > 0 && (
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-gray-400 uppercase tracking-wider pl-1">Subcategory (Optional)</label>
-                    <div className="relative bg-gray-950/80 rounded-xl border border-gray-700/80 focus-within:border-emerald-500 transition-all shadow-inner">
-                      <select
-                        value={selectedSubcategory}
-                        onChange={(e) => setSelectedSubcategory(e.target.value)}
-                        className="w-full h-[46px] bg-transparent text-gray-200 text-sm font-semibold px-4 focus:outline-none appearance-none"
-                      >
-                        <option value="" className="bg-gray-900">Select Subcategory</option>
-                        {activeCategoryObj.subcategories.map((sub, idx) => (
-                          <option key={idx} value={typeof sub === 'string' ? sub : sub.name} className="bg-gray-900">
-                            {typeof sub === 'string' ? sub : sub.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                    <label className="text-xs font-bold text-[#94A3B8] uppercase tracking-wider pl-1">Subcategory (Optional)</label>
+                    <SelectDropdown
+                      value={selectedSubcategory}
+                      onChange={setSelectedSubcategory}
+                      triggerClassName="bg-[#0B0F19] h-[44px]"
+                      placeholder="Select Subcategory"
+                      options={[
+                        { value: '', label: 'None' },
+                        ...activeCategoryObj.subcategories.map((sub) => {
+                          const label = typeof sub === 'string' ? sub : sub.name;
+                          return { value: label, label };
+                        }),
+                      ]}
+                    />
                   </div>
                 )}
 
                 <button 
                   onClick={handleConfirmComplete}
                   disabled={!actualCost || !selectedCategory}
-                  className="w-full mt-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-black py-3.5 rounded-xl transition-all shadow-[0_0_20px_-5px_rgba(16,185,129,0.6)] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed uppercase tracking-widest text-xs"
+                  className="w-full mt-2 bg-[#10B981] hover:bg-[#059669] text-white font-semibold py-3.5 rounded-xl transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed uppercase tracking-widest text-xs"
                 >
                   Confirm & Log Expense
                 </button>

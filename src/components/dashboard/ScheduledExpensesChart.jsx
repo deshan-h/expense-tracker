@@ -84,38 +84,37 @@ const ScheduledExpensesChart = ({ schedules, formatLKR, formatCompact }) => {
   }
 
   return (
-    <div className="w-full bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#030611] border border-gray-800/80 rounded-[2rem] p-5 sm:p-7 shadow-2xl relative overflow-hidden group">
-      <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 rounded-full blur-[120px] pointer-events-none group-hover:bg-indigo-500/10 transition-colors duration-500"></div>
+    <div className="w-full bg-[#111622] border border-white/[0.06] rounded-2xl p-5 sm:p-7 relative overflow-hidden group">
       
       <div className="flex items-center gap-3 mb-6 relative z-10">
-        <div className="p-3 bg-indigo-500/10 rounded-2xl shadow-inner border border-indigo-500/20">
+        <div className="p-3 bg-indigo-500/10 rounded-2xl border border-indigo-500/20">
           <CalendarClock className="w-5 h-5 text-indigo-400" />
         </div>
         <div>
           <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest block">Forecast & Commitments</span>
-          <h2 className="text-base sm:text-lg font-black text-white tracking-tight">Scheduled Projections</h2>
+          <h2 className="text-base sm:text-lg font-semibold text-white tracking-tight">Scheduled Projections</h2>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 relative z-10">
         {/* PROJECTION STATS */}
         <div className="flex flex-col justify-center gap-4">
-          <div className="bg-gray-800/50 p-5 rounded-2xl border border-gray-700/50 flex flex-col items-center justify-center text-center">
-            <span className="text-gray-400 text-sm font-bold uppercase tracking-wider mb-1">This Week Expected</span>
-            <span className="text-3xl font-black text-white drop-shadow-md">{formatCompact(weeklyTotal)}</span>
-            <span className="text-xs text-gray-500 mt-1">{formatLKR(weeklyTotal)}</span>
+          <div className="bg-[#161B26] p-5 rounded-2xl border border-white/[0.08] flex flex-col items-center justify-center text-center">
+            <span className="text-[#94A3B8] text-sm font-bold uppercase tracking-wider mb-1">This Week Expected</span>
+            <span className="text-3xl font-semibold text-white ">{formatCompact(weeklyTotal)}</span>
+            <span className="text-xs text-[#64748B] mt-1">{formatLKR(weeklyTotal)}</span>
           </div>
 
-          <div className="bg-gray-800/50 p-5 rounded-2xl border border-gray-700/50 flex flex-col items-center justify-center text-center">
-            <span className="text-gray-400 text-sm font-bold uppercase tracking-wider mb-1">This Month Expected</span>
-            <span className="text-3xl font-black text-white drop-shadow-md">{formatCompact(monthlyTotal)}</span>
-            <span className="text-xs text-gray-500 mt-1">{formatLKR(monthlyTotal)}</span>
+          <div className="bg-[#161B26] p-5 rounded-2xl border border-white/[0.08] flex flex-col items-center justify-center text-center">
+            <span className="text-[#94A3B8] text-sm font-bold uppercase tracking-wider mb-1">This Month Expected</span>
+            <span className="text-3xl font-semibold text-white ">{formatCompact(monthlyTotal)}</span>
+            <span className="text-xs text-[#64748B] mt-1">{formatLKR(monthlyTotal)}</span>
           </div>
         </div>
 
         {/* PIE CHART */}
         <div className="h-[250px] w-full flex flex-col relative">
-          <h3 className="text-center text-gray-400 font-semibold text-sm mb-2">Monthly Breakdown</h3>
+          <h3 className="text-center text-[#94A3B8] font-semibold text-sm mb-2">Monthly Breakdown</h3>
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
@@ -145,19 +144,19 @@ const ScheduledExpensesChart = ({ schedules, formatLKR, formatCompact }) => {
 
       {/* ACTIVE SCHEDULES LIST */}
       {schedules && schedules.some(s => s.status === 'active' && s.frequency !== 'Once' && !s.askBefore) && (
-        <div className="mt-8 pt-6 border-t border-gray-800/50 relative z-10">
-          <h3 className="text-gray-400 font-bold text-sm mb-4 uppercase tracking-wider">Active Schedules</h3>
+        <div className="mt-8 pt-6 border-t border-white/[0.06] relative z-10">
+          <h3 className="text-[#94A3B8] font-bold text-sm mb-4 uppercase tracking-wider">Active Schedules</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[250px] overflow-y-auto hide-scrollbar pr-2">
             {schedules.filter(s => s.status === 'active' && s.frequency !== 'Once' && !s.askBefore).map(schedule => (
-              <div key={schedule.id} className="bg-gray-800/30 border border-gray-700/50 p-3 rounded-xl flex items-center justify-between hover:bg-gray-800/50 transition-colors">
+              <div key={schedule.id} className="bg-[#161B26]/60 border border-white/[0.08] p-3 rounded-xl flex items-center justify-between hover:bg-[#161B26] transition-colors">
                 <div className="flex flex-col overflow-hidden mr-2">
                   <span className="text-white font-bold text-sm truncate">{schedule.description || schedule.category}</span>
                   <div className="flex items-center gap-1.5 mt-0.5">
-                    <span className="text-[10px] bg-gray-700/50 text-gray-300 px-1.5 rounded">{schedule.category}</span>
+                    <span className="text-[10px] bg-[#161B26] border border-white/[0.06] text-[#CBD5E1] px-1.5 py-0.5 rounded">{schedule.category}</span>
                     <span className="text-[10px] bg-indigo-500/20 text-indigo-300 px-1.5 rounded">{schedule.frequency}</span>
                   </div>
                 </div>
-                <div className="font-black text-rose-400 text-sm whitespace-nowrap bg-rose-500/10 px-2 py-1 rounded-lg">
+                <div className="font-semibold text-rose-400 text-sm whitespace-nowrap bg-rose-500/10 px-2 py-1 rounded-lg">
                   {formatCompact(schedule.amount)}
                 </div>
               </div>

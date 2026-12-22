@@ -77,9 +77,8 @@ export default function SummaryCards({ formatCompact }) {
         whileInView={{ opacity: 1, y: 0 }} 
         viewport={{ once: true, amount: 0.1 }} 
         transition={{ duration: 0.4, delay: 0.05 }} 
-        className="bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#030611] p-4 sm:p-5 rounded-[1.5rem] border border-gray-800/80 hover:border-rose-500/30 shadow-xl relative overflow-hidden h-[124px] flex flex-col justify-between hover:-translate-y-1 hover:shadow-2xl hover:shadow-rose-950/20 transition-all duration-300 group"
+        className="bg-[#111622] p-4 sm:p-5 rounded-2xl border border-white/[0.06] hover:border-rose-500/30  relative overflow-hidden h-[124px] flex flex-col justify-between hover:-translate-y-1 hover: hover:shadow-rose-950/20 transition-all duration-300 group"
       >
-        <div className="absolute top-0 right-0 w-24 h-24 bg-rose-500/10 rounded-full blur-2xl pointer-events-none group-hover:scale-125 transition-transform"></div>
         <div className="flex justify-between items-center relative z-10">
           <p className="text-gray-400 text-[10px] font-bold uppercase tracking-widest flex items-center gap-1.5">
             <span className="p-1 rounded-lg bg-rose-500/15 border border-rose-500/25 text-rose-400">
@@ -91,7 +90,7 @@ export default function SummaryCards({ formatCompact }) {
         <h2 className="text-xl sm:text-2xl font-black text-white font-mono relative z-10 tracking-tight">
           <span className="text-xs text-gray-500 font-sans mr-1">Rs.</span>{formatCompact(todayExpenses)}
         </h2>
-        <div className="flex items-center justify-between text-[10px] text-gray-500 relative z-10 pt-1.5 border-t border-gray-800/60 font-medium">
+        <div className="flex items-center justify-between text-[10px] text-gray-500 relative z-10 pt-1.5 border-t border-white/[0.06] font-medium">
           <span>Yest: Rs. {formatCompact(yesterdayExpenses)}</span>
           <span className={todayExpenses > yesterdayExpenses ? "text-rose-400 font-bold" : "text-emerald-400 font-bold"}>
             {todayExpenses > yesterdayExpenses ? "▲ Up" : "▼ Down"}
@@ -105,9 +104,8 @@ export default function SummaryCards({ formatCompact }) {
         whileInView={{ opacity: 1, y: 0 }} 
         viewport={{ once: true, amount: 0.1 }} 
         transition={{ duration: 0.4, delay: 0.1 }} 
-        className="bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#030611] p-4 sm:p-5 rounded-[1.5rem] border border-gray-800/80 hover:border-emerald-500/30 shadow-xl relative overflow-hidden h-[124px] flex flex-col justify-between hover:-translate-y-1 hover:shadow-2xl hover:shadow-emerald-950/20 transition-all duration-300 group"
+        className="bg-[#111622] p-4 sm:p-5 rounded-2xl border border-white/[0.06] hover:border-emerald-500/30  relative overflow-hidden h-[124px] flex flex-col justify-between hover:-translate-y-1 hover: hover:shadow-emerald-950/20 transition-all duration-300 group"
       >
-        <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none group-hover:scale-125 transition-transform"></div>
         <div className="flex justify-between items-center relative z-10">
           <p className="text-gray-400 text-[10px] font-bold uppercase tracking-widest flex items-center gap-1.5">
             <span className="p-1 rounded-lg bg-emerald-500/15 border border-emerald-500/25 text-emerald-400">
@@ -118,7 +116,7 @@ export default function SummaryCards({ formatCompact }) {
           <button 
             onClick={handleRefresh} 
             disabled={isSyncing} 
-            className="p-1 bg-gray-900/80 border border-gray-800 rounded-lg hover:bg-gray-800 text-gray-400 hover:text-white transition-all shadow-inner"
+            className="p-1 bg-gray-900/80 border border-white/[0.06] rounded-lg hover:bg-gray-800 text-gray-400 hover:text-white transition-all "
             title="Sync POS / Transactions"
           >
             <RefreshCw className={`w-3 h-3 ${isSyncing ? 'animate-spin text-emerald-400' : ''}`} />
@@ -127,7 +125,7 @@ export default function SummaryCards({ formatCompact }) {
         <h2 className="text-xl sm:text-2xl font-black text-emerald-400 font-mono relative z-10 tracking-tight">
           <span className="text-xs text-gray-500 font-sans mr-1">Rs.</span>{formatCompact(todayIncome)}
         </h2>
-        <div className="flex items-center justify-between text-[10px] text-gray-500 relative z-10 pt-1.5 border-t border-gray-800/60 font-medium">
+        <div className="flex items-center justify-between text-[10px] text-gray-500 relative z-10 pt-1.5 border-t border-white/[0.06] font-medium">
           <span>Yest: Rs. {formatCompact(yesterdayIncome)}</span>
           <span className="text-emerald-400/90 font-bold">Revenue</span>
         </div>
@@ -139,9 +137,8 @@ export default function SummaryCards({ formatCompact }) {
         whileInView={{ opacity: 1, y: 0 }} 
         viewport={{ once: true, amount: 0.1 }} 
         transition={{ duration: 0.4, delay: 0.15 }} 
-        className="bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#030611] p-4 sm:p-5 rounded-[1.5rem] border border-gray-800/80 hover:border-pink-500/30 shadow-xl relative overflow-hidden h-[124px] flex flex-col justify-between hover:-translate-y-1 hover:shadow-2xl hover:shadow-pink-950/20 transition-all duration-300 group"
+        className="bg-[#111622] p-4 sm:p-5 rounded-2xl border border-white/[0.06] hover:border-pink-500/30  relative overflow-hidden h-[124px] flex flex-col justify-between hover:-translate-y-1 hover: hover:shadow-pink-950/20 transition-all duration-300 group"
       >
-        <div className="absolute top-0 right-0 w-24 h-24 bg-pink-500/10 rounded-full blur-2xl pointer-events-none group-hover:scale-125 transition-transform"></div>
         <div className="flex justify-between items-center relative z-10">
           <p className="text-gray-400 text-[10px] font-bold uppercase tracking-widest flex items-center gap-1.5">
             <span className="p-1 rounded-lg bg-pink-500/15 border border-pink-500/25 text-pink-400">
@@ -153,7 +150,7 @@ export default function SummaryCards({ formatCompact }) {
         <h2 className="text-xl sm:text-2xl font-black text-white font-mono relative z-10 tracking-tight">
           <span className="text-xs text-gray-500 font-sans mr-1">Rs.</span>{formatCompact(totalSavings)}
         </h2>
-        <div className="flex items-center justify-between text-[10px] text-gray-500 relative z-10 pt-1.5 border-t border-gray-800/60 font-medium">
+        <div className="flex items-center justify-between text-[10px] text-gray-500 relative z-10 pt-1.5 border-t border-white/[0.06] font-medium">
           <span className="flex items-center gap-1 text-emerald-400 font-bold">
             <TrendingUp className="w-2.5 h-2.5" /> +{formatCompact(thisMonthSavingsDeposits)}
           </span>
@@ -169,9 +166,8 @@ export default function SummaryCards({ formatCompact }) {
         whileInView={{ opacity: 1, y: 0 }} 
         viewport={{ once: true, amount: 0.1 }} 
         transition={{ duration: 0.4, delay: 0.2 }} 
-        className="bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#030611] p-4 sm:p-5 rounded-[1.5rem] border border-gray-800/80 hover:border-blue-500/30 shadow-xl relative overflow-hidden h-[124px] flex flex-col justify-between hover:-translate-y-1 hover:shadow-2xl hover:shadow-blue-950/20 transition-all duration-300 group"
+        className="bg-[#111622] p-4 sm:p-5 rounded-2xl border border-white/[0.06] hover:border-blue-500/30  relative overflow-hidden h-[124px] flex flex-col justify-between hover:-translate-y-1 hover: hover:shadow-blue-950/20 transition-all duration-300 group"
       >
-        <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/10 rounded-full blur-2xl pointer-events-none group-hover:scale-125 transition-transform"></div>
         <div className="flex items-center justify-between relative z-10">
           <p className="text-gray-400 text-[10px] font-bold uppercase tracking-widest flex items-center gap-1.5">
             <span className="p-1 rounded-lg bg-blue-500/15 border border-blue-500/25 text-blue-400">
@@ -188,7 +184,7 @@ export default function SummaryCards({ formatCompact }) {
         <h2 className="text-xl sm:text-2xl font-black text-white font-mono relative z-10 tracking-tight">
           <span className="text-xs text-gray-500 font-sans mr-1">Rs.</span>{formatCompact(totalPendingLent)}
         </h2>
-        <div className="flex items-center justify-between text-[10px] text-gray-500 relative z-10 pt-1.5 border-t border-gray-800/60 font-medium">
+        <div className="flex items-center justify-between text-[10px] text-gray-500 relative z-10 pt-1.5 border-t border-white/[0.06] font-medium">
           <span className="flex items-center gap-1">
             <Users className="w-3 h-3 text-blue-400" /> {uniqueLentPeopleCount} Borrowers
           </span>
@@ -202,9 +198,8 @@ export default function SummaryCards({ formatCompact }) {
         whileInView={{ opacity: 1, y: 0 }} 
         viewport={{ once: true, amount: 0.1 }} 
         transition={{ duration: 0.4, delay: 0.25 }} 
-        className="bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#030611] p-4 sm:p-5 rounded-[1.5rem] border border-gray-800/80 hover:border-purple-500/30 shadow-xl relative overflow-hidden h-[124px] flex flex-col justify-between hover:-translate-y-1 hover:shadow-2xl hover:shadow-purple-950/20 transition-all duration-300 group"
+        className="bg-[#111622] p-4 sm:p-5 rounded-2xl border border-white/[0.06] hover:border-purple-500/30  relative overflow-hidden h-[124px] flex flex-col justify-between hover:-translate-y-1 hover: hover:shadow-purple-950/20 transition-all duration-300 group"
       >
-        <div className="absolute top-0 right-0 w-24 h-24 bg-purple-500/10 rounded-full blur-2xl pointer-events-none group-hover:scale-125 transition-transform"></div>
         <div className="flex items-center justify-between relative z-10">
           <p className="text-gray-400 text-[10px] font-bold uppercase tracking-widest flex items-center gap-1.5">
             <span className="p-1 rounded-lg bg-purple-500/15 border border-purple-500/25 text-purple-400">
@@ -219,7 +214,7 @@ export default function SummaryCards({ formatCompact }) {
         <h2 className="text-xl sm:text-2xl font-black text-purple-400 font-mono relative z-10 tracking-tight">
           <span className="text-xs text-gray-500 font-sans mr-1">Rs.</span>{formatCompact(totalWishlistEstCost)}
         </h2>
-        <div className="flex items-center justify-between text-[10px] text-gray-500 relative z-10 pt-1.5 border-t border-gray-800/60 font-medium">
+        <div className="flex items-center justify-between text-[10px] text-gray-500 relative z-10 pt-1.5 border-t border-white/[0.06] font-medium">
           <span>Est. Target Budget</span>
           <span className="text-purple-400 font-bold">Milestones</span>
         </div>

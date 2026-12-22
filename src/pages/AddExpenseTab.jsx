@@ -426,20 +426,20 @@ const AddExpenseTab = ({
       // Concept: "Stayed X days without breaking this expense!"
       let streakBadge = daysPassed === 0 ? '🌱 Day 0' : `🔥 ${daysPassed}d Unbroken`;
       let badgeColor = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
-      let statusColor = 'bg-gradient-to-r from-amber-500 to-orange-500';
+      let statusColor = 'bg-[#F59E0B]';
       let textColor = 'text-amber-300';
       let subGoalText = `${daysLeft}d to ${cycle}d goal`;
 
       if (isGoalReached) {
         streakBadge = '✓ You Can Spend Now';
-        badgeColor = 'bg-emerald-500/25 text-emerald-200 border-emerald-400/50 shadow-sm shadow-emerald-500/25 font-black';
-        statusColor = 'bg-gradient-to-r from-emerald-400 to-teal-300 shadow-[0_0_12px_rgba(52,211,153,0.6)]';
+        badgeColor = 'bg-emerald-500/25 text-emerald-200 border-emerald-400/50   font-semibold';
+        statusColor = 'bg-[#10B981]';
         textColor = 'text-emerald-300 font-extrabold';
         subGoalText = `✓ ${cycle}d Cycle Complete (+${daysPassed - cycle}d)`;
       } else if (daysPassed === 0) {
-        badgeColor = 'bg-gray-800 text-gray-400 border-gray-700/60';
-        statusColor = 'bg-gray-700';
-        textColor = 'text-gray-400';
+        badgeColor = 'bg-[#161B26] text-[#94A3B8] border-white/[0.08]';
+        statusColor = 'bg-[#161B26]';
+        textColor = 'text-[#94A3B8]';
       }
 
       return {
@@ -486,18 +486,18 @@ const AddExpenseTab = ({
 
     const cardSurfaceClass = isCycleReady
       ? isSelected
-        ? 'bg-gradient-to-br from-emerald-900/85 via-teal-950/90 to-[#061c1a] border-emerald-400 ring-2 ring-emerald-400/40 shadow-emerald-900/50'
-        : 'bg-gradient-to-br from-emerald-950/85 via-[#072420]/90 to-[#061817]/90 hover:from-emerald-900/75 hover:via-[#0a302b] hover:to-[#07201e] border-emerald-500/50 hover:border-emerald-400/80 shadow-emerald-950/40'
+        ? 'bg-emerald-500/15 border-emerald-400 ring-2 ring-emerald-400/40 '
+        : 'bg-emerald-500/10 hover:bg-emerald-500/15 border-emerald-500/50 hover:border-emerald-400/80 '
       : isSelected
-        ? 'bg-purple-950/30 border-purple-500 ring-2 ring-purple-500/30 shadow-purple-900/30'
-        : 'bg-gradient-to-br from-[#101726]/90 via-[#0d1320]/90 to-[#080d17]/90 hover:from-[#151f33] hover:to-[#0e1626] border-gray-800/80 hover:border-purple-500/30';
+        ? 'bg-purple-950/30 border-purple-500 ring-2 ring-purple-500/30 '
+        : 'bg-gradient-to-br from-[#101726]/90 via-[#0d1320]/90 to-[#080d17]/90 hover:from-[#151f33] hover:to-[#0e1626] border-white/[0.06] hover:border-purple-500/30';
 
     const iconBoxClass = isCycleReady
       ? isSelected
-        ? 'bg-emerald-500 text-white border-emerald-300 shadow-md shadow-emerald-900/40'
+        ? 'bg-emerald-500 text-white border-emerald-300  '
         : 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300 group-hover/btn:bg-emerald-500/30'
       : isSelected
-        ? 'bg-purple-600 text-white border-purple-400 shadow-md shadow-purple-900/40'
+        ? 'bg-purple-600 text-white border-purple-400  '
         : 'bg-purple-500/10 border-purple-500/20 text-purple-400 group-hover/btn:bg-purple-500/20';
 
     return (
@@ -515,7 +515,7 @@ const AddExpenseTab = ({
           setIsTemplateSelected(true);
           setSelectedTemplateId(tpl.id);
         }}
-        className={`border rounded-2xl p-3 flex flex-col justify-between transition-all text-left group/btn shadow-xl active:scale-95 cursor-pointer relative overflow-hidden backdrop-blur-sm ${
+        className={`border rounded-2xl p-3 flex flex-col justify-between transition-all text-left group/btn active:scale-95 cursor-pointer relative overflow-hidden backdrop-blur-sm ${
           isExpanded ? 'w-full' : 'w-[215px] sm:w-[240px] shrink-0'
         } ${cardSurfaceClass}`}
       >
@@ -536,11 +536,11 @@ const AddExpenseTab = ({
               <Bookmark className="w-3.5 h-3.5" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className={`text-xs font-bold truncate transition-colors ${isCycleReady ? 'text-emerald-50 group-hover/btn:text-white' : 'text-gray-200 group-hover/btn:text-white'}`}>
+              <p className={`text-xs font-bold truncate transition-colors ${isCycleReady ? 'text-emerald-50 group-hover/btn:text-white' : 'text-[#E2E8F0] group-hover/btn:text-white'}`}>
                 {tpl.name}
               </p>
               {tpl.amount && (
-                <p className={`text-[10px] font-black font-mono mt-0.5 ${isCycleReady ? 'text-emerald-300' : 'text-purple-300'}`}>
+                <p className={`text-[10px] font-semibold tabular-nums mt-0.5 ${isCycleReady ? 'text-emerald-300' : 'text-purple-300'}`}>
                   Rs. {formatLKR(tpl.amount)}
                 </p>
               )}
@@ -555,18 +555,18 @@ const AddExpenseTab = ({
 
         {/* Cycle Progress Bar */}
         {cycleInfo && (
-          <div className={`w-full mt-2.5 pt-2 border-t ${isCycleReady ? 'border-emerald-500/25' : 'border-gray-800/60'}`}>
+          <div className={`w-full mt-2.5 pt-2 border-t ${isCycleReady ? 'border-emerald-500/25' : 'border-white/[0.06]'}`}>
             <div className="flex items-center justify-between text-[9px] mb-1.5">
-              <span className="text-gray-300 font-medium flex items-center gap-1">
-                <span className={`uppercase text-[8px] font-bold ${isCycleReady ? 'text-emerald-400/80' : 'text-gray-500'}`}>Days:</span>
+              <span className="text-[#CBD5E1] font-medium flex items-center gap-1">
+                <span className={`uppercase text-[8px] font-bold ${isCycleReady ? 'text-emerald-400/80' : 'text-[#64748B]'}`}>Days:</span>
                 <span className={`font-bold ${isCycleReady ? 'text-emerald-200' : 'text-amber-300'}`}>{cycleInfo.daysPassed}d</span>
-                <span className={isCycleReady ? 'text-emerald-500/70' : 'text-gray-600'}>/ {cycleInfo.cycle}d</span>
+                <span className={isCycleReady ? 'text-emerald-500/70' : 'text-[#64748B]'}>/ {cycleInfo.cycle}d</span>
               </span>
               <span className={`text-[9px] font-bold ${cycleInfo.textColor}`}>
                 {cycleInfo.subGoalText}
               </span>
             </div>
-            <div className={`w-full h-1.5 rounded-full overflow-hidden shadow-inner mb-2 border ${isCycleReady ? 'bg-emerald-950/90 border-emerald-500/30' : 'bg-gray-950 border-gray-800/60'}`}>
+            <div className={`w-full h-1.5 rounded-full overflow-hidden mb-2 border ${isCycleReady ? 'bg-emerald-950/90 border-emerald-500/30' : 'bg-[#0B0F19] border-white/[0.06]'}`}>
               <div 
                 className={`h-full rounded-full transition-all duration-500 ${cycleInfo.statusColor}`}
                 style={{ width: `${cycleInfo.progressPct}%` }}
@@ -574,15 +574,15 @@ const AddExpenseTab = ({
             </div>
             {/* Cycle Breaks Row on Card */}
             <div className="flex items-center justify-between text-[9px] pt-0.5">
-              <span className={`font-mono font-bold ${isCycleReady ? 'text-emerald-300/90' : 'text-gray-500'}`} title={`Last: ${cycleInfo.lastPaidDateStr} • Next allowed: ${cycleInfo.nextDueDateStr}`}>
-                Next: <span className={isCycleReady ? 'text-emerald-200' : 'text-gray-300'}>{cycleInfo.nextDueDateStr}</span>
+              <span className={`tabular-nums font-bold ${isCycleReady ? 'text-emerald-300/90' : 'text-[#64748B]'}`} title={`Last: ${cycleInfo.lastPaidDateStr} • Next allowed: ${cycleInfo.nextDueDateStr}`}>
+                Next: <span className={isCycleReady ? 'text-emerald-200' : 'text-[#CBD5E1]'}>{cycleInfo.nextDueDateStr}</span>
               </span>
               <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold flex items-center gap-1 ${
                 (tpl.cycleBreakCount || 0) > 0 
                   ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' 
                   : isCycleReady
                     ? 'bg-emerald-950/70 text-emerald-300 border border-emerald-500/30'
-                    : 'bg-gray-900 text-gray-500 border border-gray-800'
+                    : 'bg-[#111622] text-[#64748B] border border-white/[0.06]'
               }`}>
                 <span>💔</span>
                 <span>{tpl.cycleBreakCount || 0}</span>
@@ -595,11 +595,9 @@ const AddExpenseTab = ({
   };
 
   return (
-    <div className="w-[100vw] relative left-1/2 right-1/2 -ml-[50vw] -mr-[50vw]">
-      <div className="px-4 md:px-12 py-4 w-full max-w-full">
+    <div className="space-y-5">
+      <div className="space-y-5">
       {/* Full-tab Ambient Glows */}
-      <div className="absolute top-[10%] left-[10%] w-[40vw] h-[40vw] bg-blue-600/10 rounded-full blur-[120px] mix-blend-screen opacity-50 animate-pulse pointer-events-none"></div>
-      <div className="absolute bottom-[10%] right-[10%] w-[40vw] h-[40vw] bg-purple-600/10 rounded-full blur-[120px] mix-blend-screen opacity-50 pointer-events-none"></div>
 
       <div className="w-full relative z-10 mt-2">
         {/* Templates Section (Top full-width row) */}
@@ -607,20 +605,19 @@ const AddExpenseTab = ({
           <motion.div 
             layout
             transition={{ layout: { duration: 0.35, ease: [0.4, 0, 0.2, 1] } }}
-            className="mb-6 bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#030611] p-4 md:p-6 rounded-[2rem] border border-gray-800/80 shadow-2xl relative overflow-hidden group"
+            className="mb-6 bg-[#111622] p-4 md:p-6 rounded-2xl border border-white/[0.06] relative overflow-hidden group"
           >
-            <div className="absolute top-0 right-0 w-80 h-80 bg-purple-500/5 rounded-full blur-[100px] pointer-events-none"></div>
 
             <div className="flex items-center justify-between mb-4 relative z-10">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-purple-500/10 rounded-xl border border-purple-500/20 shadow-inner">
+                <div className="p-2 bg-purple-500/10 rounded-xl border border-purple-500/20 ">
                   <Bookmark className="w-4 h-4 text-purple-400" />
                 </div>
                 <div>
                   <span className="text-[10px] font-bold text-purple-400 uppercase tracking-widest block">Quick Select</span>
-                  <h3 className="text-sm font-black text-white tracking-wide">Expense Templates</h3>
+                  <h3 className="text-sm font-semibold text-white tracking-wide">Expense Templates</h3>
                 </div>
-                <span className="text-[10px] font-black font-mono text-purple-300 bg-purple-500/10 px-2.5 py-0.5 rounded-full border border-purple-500/20 ml-1">
+                <span className="text-[10px] font-semibold tabular-nums text-purple-300 bg-purple-500/10 px-2.5 py-0.5 rounded-full border border-purple-500/20 ml-1">
                   {sortedTemplates.length}
                 </span>
               </div>
@@ -653,11 +650,11 @@ const AddExpenseTab = ({
             </AnimatePresence>
 
             {/* Center Arrow to Expand / Collapse */}
-            <div className="flex justify-center mt-3 pt-2 border-t border-gray-800/80 relative z-10">
+            <div className="flex justify-center mt-3 pt-2 border-t border-white/[0.06] relative z-10">
               <button
                 type="button"
                 onClick={() => setIsTemplatesExpanded(prev => !prev)}
-                className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-gray-950/80 hover:bg-gray-900 border border-gray-800/80 text-gray-400 hover:text-white text-[10px] font-bold tracking-wider uppercase transition-all duration-200 cursor-pointer shadow-lg active:scale-95 group/arrow"
+                className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#0B0F19] hover:bg-[#111622] border border-white/[0.06] text-[#94A3B8] hover:text-white text-[10px] font-bold tracking-wider uppercase transition-all duration-200 cursor-pointer active:scale-95 group/arrow"
                 title={isTemplatesExpanded ? "Collapse templates to 1 row" : "Expand all templates"}
               >
                 <span>{isTemplatesExpanded ? 'Collapse' : 'Show All'}</span>
@@ -675,14 +672,14 @@ const AddExpenseTab = ({
             <div className="space-y-6 flex flex-col h-full justify-start">
               
               {/* Type Toggle */}
-              <div className="flex bg-gray-950/90 backdrop-blur-xl rounded-2xl p-1.5 border border-gray-800/80 shadow-2xl w-full">
+              <div className="flex bg-[#0B0F19]  rounded-2xl p-1.5 border border-white/[0.06] w-full">
                 <button 
                   type="button" 
                   onClick={() => handleTypeChange('Expense')} 
-                  className={`flex-1 py-3 rounded-xl text-xs font-black tracking-widest uppercase transition-all duration-300 flex items-center justify-center gap-2 ${
+                  className={`flex-1 py-3 rounded-xl text-xs font-semibold tracking-widest uppercase transition-all duration-300 flex items-center justify-center gap-2 ${
                     !isIncome 
-                      ? 'bg-gradient-to-r from-rose-600 to-rose-500 text-white shadow-lg shadow-rose-900/40 ring-1 ring-rose-400/30' 
-                      : 'text-gray-400 hover:text-white cursor-pointer hover:bg-gray-900/50'
+                      ? 'bg-[#F43F5E] text-white  ring-1 ring-rose-400/30' 
+                      : 'text-[#94A3B8] hover:text-white cursor-pointer hover:bg-[#161B26]'
                   }`}
                 >
                   <TrendingDown className="w-3.5 h-3.5" />
@@ -691,10 +688,10 @@ const AddExpenseTab = ({
                 <button 
                   type="button" 
                   onClick={() => handleTypeChange('Income')} 
-                  className={`flex-1 py-3 rounded-xl text-xs font-black tracking-widest uppercase transition-all duration-300 flex items-center justify-center gap-2 ${
+                  className={`flex-1 py-3 rounded-xl text-xs font-semibold tracking-widest uppercase transition-all duration-300 flex items-center justify-center gap-2 ${
                     isIncome 
-                      ? 'bg-gradient-to-r from-emerald-600 to-emerald-500 text-white shadow-lg shadow-emerald-900/40 ring-1 ring-emerald-400/30' 
-                      : 'text-gray-400 hover:text-white cursor-pointer hover:bg-gray-900/50'
+                      ? 'bg-[#10B981] text-white  ring-1 ring-emerald-400/30' 
+                      : 'text-[#94A3B8] hover:text-white cursor-pointer hover:bg-[#161B26]'
                   }`}
                 >
                   <TrendingUp className="w-3.5 h-3.5" />
@@ -704,11 +701,10 @@ const AddExpenseTab = ({
 
               {/* POS Sync (Only for Income) */}
               {isIncome && (
-                <div className="bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#030611] p-5 rounded-[2rem] border border-gray-800/80 shadow-2xl flex flex-col gap-4 relative overflow-hidden group">
-                  <div className="absolute top-0 right-0 w-48 h-48 bg-blue-500/10 rounded-full blur-[80px] pointer-events-none"></div>
+                <div className="bg-[#111622] p-5 rounded-2xl border border-white/[0.06] flex flex-col gap-4 relative overflow-hidden group">
                   <div className="flex items-center gap-4 relative z-10">
-                    <div className="bg-blue-500/10 p-3 rounded-2xl border border-blue-500/20 shadow-inner">
-                      <TrendingUp className="w-5 h-5 text-blue-400 drop-shadow-md" />
+                    <div className="bg-blue-500/10 p-3 rounded-2xl border border-blue-500/20 ">
+                      <TrendingUp className="w-5 h-5 text-blue-400 " />
                     </div>
                     <div>
                       <div className="flex items-center gap-1.5 mb-0.5">
@@ -717,8 +713,8 @@ const AddExpenseTab = ({
                           <Clock className="w-2.5 h-2.5 text-cyan-400" /> 8:00 PM Auto
                         </span>
                       </div>
-                      <h3 className="text-sm font-black text-white tracking-tight">Business POS Sync</h3>
-                      <p className="text-gray-500 text-[10px] mt-0.5 font-medium">
+                      <h3 className="text-sm font-semibold text-white tracking-tight">Business POS Sync</h3>
+                      <p className="text-[#64748B] text-[10px] mt-0.5 font-medium">
                         {lastSyncTimeStr 
                           ? <span className="text-emerald-400 font-bold">Last: {new Date(lastSyncTimeStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
                           : 'Pull latest POS transactions'}
@@ -730,10 +726,10 @@ const AddExpenseTab = ({
                     type="button"
                     onClick={handleSyncPOS}
                     disabled={isSyncing}
-                    className={`relative z-10 flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-black tracking-widest text-xs uppercase text-white transition-all shadow-lg ${
+                    className={`relative z-10 flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-semibold tracking-widest text-xs uppercase text-white transition-all ${
                       isSyncing 
-                        ? 'bg-gray-800 cursor-not-allowed text-gray-500 border border-gray-700' 
-                        : 'bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 hover:scale-[1.02] active:scale-[0.98] shadow-blue-900/30'
+                        ? 'bg-[#161B26] cursor-not-allowed text-[#64748B] border border-white/[0.08]' 
+                        : 'bg-[#3B82F6] hover:bg-[#2563EB] hover:scale-[1.02] active:scale-[0.98] '
                     }`}
                   >
                     {isSyncing ? (
@@ -758,11 +754,10 @@ const AddExpenseTab = ({
                 // If a category is selected (and not from a template), show subcategories view
                 if (category && !forceCatClosed && !isTemplateSelected && !isIncome) {
                     return (
-                      <div className="bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#030611] p-5 sm:p-6 rounded-[2rem] border border-gray-800/80 shadow-2xl flex flex-col transition-all duration-300 flex-1 animate-in slide-in-from-right-4 relative overflow-hidden">
-                        <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 rounded-full blur-[80px] pointer-events-none"></div>
+                      <div className="bg-[#111622] p-5 sm:p-6 rounded-2xl border border-white/[0.06] flex flex-col transition-all duration-300 flex-1 animate-in slide-in-from-right-4 relative overflow-hidden">
                         {/* Selected Category Header */}
                         <div 
-                          className="flex items-center justify-between mb-5 border-b border-gray-700/50 pb-4 cursor-pointer group"
+                          className="flex items-center justify-between mb-5 border-b border-white/[0.08] pb-4 cursor-pointer group"
                           onClick={() => {
                             setCategory(''); 
                             setSubcategory(''); 
@@ -782,8 +777,8 @@ const AddExpenseTab = ({
                                     <CategoryIcon iconName={c.icon} className={`w-4 h-4 md:w-5 md:h-5 ${iconColors.color}`} />
                                   </div>
                                   <div className="flex items-center gap-1">
-                                    <span className="text-sm font-extrabold text-gray-100">{c.name}</span>
-                                    {subcategory && <span className="text-gray-400 font-medium">/ {subcategory}</span>}
+                                    <span className="text-sm font-extrabold text-[#F8FAFC]">{c.name}</span>
+                                    {subcategory && <span className="text-[#94A3B8] font-medium">/ {subcategory}</span>}
                                   </div>
                                 </>
                               );
@@ -801,7 +796,7 @@ const AddExpenseTab = ({
                                 setSelectedTemplateId(null);
                                 setIsTemplateSelected(false);
                               }} 
-                              className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-gray-400 hover:text-white bg-gray-800 px-3 py-1.5 rounded-full border border-gray-700 transition-all z-10 hover:shadow-md cursor-pointer"
+                              className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#94A3B8] hover:text-white bg-[#161B26] px-3 py-1.5 rounded-full border border-white/[0.08] transition-all z-10 hover: cursor-pointer"
                             >
                               <ChevronLeft className="w-3 h-3" /> Back
                             </button>
@@ -810,22 +805,22 @@ const AddExpenseTab = ({
 
                         {/* Subcategories List */}
                         {selectedCatObj && (
-                          <div className="flex-1 overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:bg-gray-700/50 [&::-webkit-scrollbar-thumb]:rounded-full">
-                            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3 ml-1">Select Subcategory</p>
+                          <div className="flex-1 overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:bg-[#161B26] [&::-webkit-scrollbar-thumb]:rounded-full">
+                            <p className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-widest mb-3 ml-1">Select Subcategory</p>
                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3 animate-in fade-in duration-300">
-                              <button type="button" onClick={() => setSubcategory('')} className={`rounded-xl py-2 px-3 flex items-center justify-start gap-2 transition-all text-left shadow-inner border group/subbtn cursor-pointer ${subcategory === '' ? 'bg-blue-600/80 text-white border-blue-500 shadow-inner' : 'bg-gray-800/60 hover:bg-gray-700 border-gray-700/50 text-gray-300 hover:text-gray-200 hover:border-gray-600'}`}>
-                                <CategoryIcon iconName={selectedCatObj.icon} className={`w-3.5 h-3.5 shrink-0 transition-colors ${subcategory === '' ? 'text-white/80' : 'text-gray-500 group-hover/subbtn:text-gray-400'}`} />
+                              <button type="button" onClick={() => setSubcategory('')} className={`rounded-xl py-2 px-3 flex items-center justify-start gap-2 transition-all text-left border group/subbtn cursor-pointer ${subcategory === '' ? 'bg-blue-600/80 text-white border-blue-500 ' : 'bg-[#161B26] hover:bg-white/[0.08] border-white/[0.08] text-[#CBD5E1] hover:text-[#E2E8F0] hover:border-white/[0.14]'}`}>
+                                <CategoryIcon iconName={selectedCatObj.icon} className={`w-3.5 h-3.5 shrink-0 transition-colors ${subcategory === '' ? 'text-white/80' : 'text-[#64748B] group-hover/subbtn:text-[#94A3B8]'}`} />
                                 <span className="text-[10px] font-bold line-clamp-1 w-full leading-tight">General</span>
                               </button>
                               {selectedCatObj.subcategories?.map(sub => (
-                                <button key={sub} type="button" onClick={() => setSubcategory(sub)} className={`rounded-xl py-2 px-3 flex items-center justify-start gap-2 transition-all text-left shadow-inner border group/subbtn cursor-pointer ${subcategory === sub ? 'bg-emerald-500/80 text-white border-emerald-400 shadow-inner' : 'bg-gray-800/60 hover:bg-gray-700 border-gray-700/50 text-gray-300 hover:text-gray-200 hover:border-gray-600'}`}>
-                                  <CategoryIcon iconName={selectedCatObj.icon} className={`w-3.5 h-3.5 shrink-0 transition-colors ${subcategory === sub ? 'text-white/80' : 'text-gray-500 group-hover/subbtn:text-gray-400'}`} />
+                                <button key={sub} type="button" onClick={() => setSubcategory(sub)} className={`rounded-xl py-2 px-3 flex items-center justify-start gap-2 transition-all text-left border group/subbtn cursor-pointer ${subcategory === sub ? 'bg-emerald-500/80 text-white border-emerald-400 ' : 'bg-[#161B26] hover:bg-white/[0.08] border-white/[0.08] text-[#CBD5E1] hover:text-[#E2E8F0] hover:border-white/[0.14]'}`}>
+                                  <CategoryIcon iconName={selectedCatObj.icon} className={`w-3.5 h-3.5 shrink-0 transition-colors ${subcategory === sub ? 'text-white/80' : 'text-[#64748B] group-hover/subbtn:text-[#94A3B8]'}`} />
                                   <span className="text-[10px] font-bold line-clamp-1 w-full leading-tight">{sub}</span>
                                 </button>
                               ))}
                               
                               {/* Add New Subcategory */}
-                              <div className="flex items-center bg-gray-800/40 rounded-xl border border-gray-700/50 focus-within:bg-gray-700/50 focus-within:border-gray-500 transition-all overflow-hidden col-span-1 sm:col-span-1 shadow-inner">
+                              <div className="flex items-center bg-[#161B26] rounded-xl border border-white/[0.08] focus-within:bg-[#161B26] focus-within:border-white/[0.16] transition-all overflow-hidden col-span-1 sm:col-span-1 ">
                                 <input 
                                   type="text" 
                                   value={newSubcategoryNames[selectedCatObj.id] || ''} 
@@ -837,13 +832,13 @@ const AddExpenseTab = ({
                                     } 
                                   }} 
                                   placeholder="Add new..." 
-                                  className="bg-transparent px-3 py-2 text-[10px] text-gray-100 placeholder-gray-500 focus:outline-none flex-1 min-w-0" 
+                                  className="bg-transparent px-3 py-2 text-[10px] text-[#F8FAFC] placeholder-[#64748B] focus:outline-none flex-1 min-w-0" 
                                 />
                                 <button 
                                   type="button" 
                                   onClick={() => handleAddSubcategory(selectedCatObj.id)} 
                                   disabled={!newSubcategoryNames[selectedCatObj.id]?.trim()} 
-                                  className="text-gray-400 hover:text-emerald-400 px-3 py-2 transition-colors disabled:opacity-50 flex items-center justify-center cursor-pointer bg-black/20 shrink-0 border-l border-gray-700/50"
+                                  className="text-[#94A3B8] hover:text-emerald-400 px-3 py-2 transition-colors disabled:opacity-50 flex items-center justify-center cursor-pointer bg-black/20 shrink-0 border-l border-white/[0.08]"
                                 >
                                   <Plus className="w-3 h-3" />
                                 </button>
@@ -857,15 +852,14 @@ const AddExpenseTab = ({
 
                 // Standalone Categories Grid View
                 return (
-                  <div className="bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#030611] p-5 sm:p-6 rounded-[2rem] border border-gray-800/80 shadow-2xl flex flex-col transition-all duration-300 flex-1 relative overflow-hidden">
-                    <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/5 rounded-full blur-[80px] pointer-events-none"></div>
+                  <div className="bg-[#111622] p-5 sm:p-6 rounded-2xl border border-white/[0.06] flex flex-col transition-all duration-300 flex-1 relative overflow-hidden">
 
                     <div className="flex items-center justify-between mb-4 relative z-10">
                       <div>
                         <span className="text-[10px] font-bold text-blue-400 uppercase tracking-widest block">Select One</span>
-                        <h3 className="text-sm font-black text-white tracking-wide">Categories</h3>
+                        <h3 className="text-sm font-semibold text-white tracking-wide">Categories</h3>
                       </div>
-                      <span className="text-[10px] font-black font-mono text-gray-400 bg-gray-950 px-2.5 py-0.5 rounded-full border border-gray-800">
+                      <span className="text-[10px] font-semibold tabular-nums text-[#94A3B8] bg-[#0B0F19] px-2.5 py-0.5 rounded-full border border-white/[0.06]">
                         {currentCategories.length}
                       </span>
                     </div>
@@ -881,16 +875,16 @@ const AddExpenseTab = ({
                               key={c.id} 
                               type="button" 
                               onClick={() => { setCategory(c.name); setSubcategory(''); setIsTemplateSelected(false); setSelectedTemplateId(null); setForceCatClosed(false); }} 
-                              className={`py-3 px-2 rounded-2xl flex flex-col items-center justify-center gap-2 transition-all text-center border shadow-lg group/btn overflow-hidden cursor-pointer ${
+                              className={`py-3 px-2 rounded-2xl flex flex-col items-center justify-center gap-2 transition-all text-center border group/btn overflow-hidden cursor-pointer ${
                                 isSelected 
-                                  ? 'bg-blue-600/20 border-blue-500 shadow-blue-500/20 ring-2 ring-blue-500/30' 
-                                  : 'bg-gradient-to-br from-[#101726]/80 to-[#0b101c]/80 border-gray-800/80 hover:border-gray-700 hover:from-[#141d30]'
+                                  ? 'bg-blue-600/20 border-blue-500  ring-2 ring-blue-500/30' 
+                                  : 'bg-gradient-to-br from-[#101726]/80 to-[#0b101c]/80 border-white/[0.06] hover:border-white/[0.08] hover:from-[#141d30]'
                               }`}
                             >
-                              <div className={`p-2 transition-all rounded-xl ${iconColors.bg} border border-gray-700/30 shadow-inner`}>
+                              <div className={`p-2 transition-all rounded-xl ${iconColors.bg} border border-white/[0.08] `}>
                                 <CategoryIcon iconName={c.icon} className={`w-4 h-4 md:w-5 md:h-5 transition-all ${iconColors.color}`} />
                               </div>
-                              <span className={`text-[10px] font-bold w-full break-words whitespace-normal leading-tight ${isSelected ? 'text-white font-black' : 'text-gray-300 group-hover/btn:text-white'}`}>
+                              <span className={`text-[10px] font-bold w-full break-words whitespace-normal leading-tight ${isSelected ? 'text-white font-semibold' : 'text-[#CBD5E1] group-hover/btn:text-white'}`}>
                                 {c.name}
                               </span>
                             </button>
@@ -904,23 +898,22 @@ const AddExpenseTab = ({
               })()}
             </div>
             {/* COLUMN 2 */}
-            <div className="flex flex-col justify-start bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#030611] p-5 sm:p-7 rounded-[2rem] border border-gray-800/80 shadow-2xl h-full relative overflow-hidden group">
-              <div className={`absolute top-0 right-0 w-80 h-80 ${isIncome ? 'bg-emerald-500/10' : 'bg-rose-500/10'} rounded-full blur-[120px] pointer-events-none transition-colors duration-500`}></div>
+            <div className="flex flex-col justify-start bg-[#111622] p-5 sm:p-7 rounded-2xl border border-white/[0.06] h-full relative overflow-hidden group">
 
               <div className="flex flex-col h-full gap-4 relative z-10">
                 
                 {/* Selected Category Box (above Amount) */}
-                <div className="bg-gray-950/80 backdrop-blur-xl rounded-2xl p-3 border border-gray-800/80 flex items-center justify-between shadow-inner min-h-[52px]">
+                <div className="bg-[#0B0F19]  rounded-2xl p-3 border border-white/[0.06] flex items-center justify-between min-h-[52px]">
                   <div className="flex items-center gap-3">
                     {(() => {
                       if (!category) {
                         return (
                           <>
-                            <div className="p-2 rounded-xl bg-gray-700/50 shrink-0">
-                              <div className="w-4 h-4 rounded-full border-2 border-gray-500/30 border-dashed" />
+                            <div className="p-2 rounded-xl bg-[#161B26] shrink-0">
+                              <div className="w-4 h-4 rounded-full border-2 border-white/[0.1] border-dashed" />
                             </div>
                             <div className="flex items-center gap-1">
-                              <span className="text-sm font-extrabold text-gray-500 italic">No category selected</span>
+                              <span className="text-sm font-extrabold text-[#64748B]">No category selected</span>
                             </div>
                           </>
                         );
@@ -935,8 +928,8 @@ const AddExpenseTab = ({
                             <CategoryIcon iconName={c.icon} className={`w-4 h-4 ${iconColors.color}`} />
                           </div>
                           <div className="flex items-center gap-1">
-                            <span className="text-sm font-extrabold text-gray-100">{c.name}</span>
-                            {subcategory && <span className="text-gray-400 font-medium">/ {subcategory}</span>}
+                            <span className="text-sm font-extrabold text-[#F8FAFC]">{c.name}</span>
+                            {subcategory && <span className="text-[#94A3B8] font-medium">/ {subcategory}</span>}
                           </div>
                         </>
                       );
@@ -945,18 +938,18 @@ const AddExpenseTab = ({
                 </div>
 
                 {/* Amount Field (Smaller & Colored) */}
-                <div className={`bg-[#080d19]/90 backdrop-blur-xl px-5 py-4 rounded-2xl border transition-all ${
+                <div className={`bg-[#0B0F19]  px-5 py-4 rounded-2xl border transition-all ${
                   isIncome 
-                    ? 'border-emerald-500/40 shadow-[0_0_25px_rgba(16,185,129,0.15)] ring-1 ring-emerald-500/20' 
-                    : 'border-rose-500/40 shadow-[0_0_25px_rgba(244,63,94,0.15)] ring-1 ring-rose-500/20'
+                    ? 'border-emerald-500/40 ring-1 ring-emerald-500/20' 
+                    : 'border-rose-500/40 ring-1 ring-rose-500/20'
                 }`}>
                   {calcHistory && (
-                    <p className="text-[10px] font-bold text-gray-400 mb-1.5 uppercase tracking-[0.2em] ml-1">
-                      <span className="text-blue-400 font-black tracking-widest drop-shadow-md">{calcHistory}</span>
+                    <p className="text-[10px] font-bold text-[#94A3B8] mb-1.5 uppercase tracking-[0.2em] ml-1">
+                      <span className="text-blue-400 font-semibold tracking-widest ">{calcHistory}</span>
                     </p>
                   )}
-                  <div className={`flex items-center text-3xl md:text-4xl font-black font-mono tracking-tight ${isIncome ? 'text-emerald-400' : 'text-rose-400'}`}>
-                    <span className="text-gray-500 mr-3 text-2xl font-bold font-sans">Rs.</span>
+                  <div className={`flex items-center text-3xl md:text-4xl font-semibold tabular-nums tracking-tight ${isIncome ? 'text-emerald-400' : 'text-rose-400'}`}>
+                    <span className="text-[#64748B] mr-3 text-2xl font-bold font-sans">Rs.</span>
                     <input 
                       type="text" 
                       inputMode="decimal"
@@ -964,12 +957,12 @@ const AddExpenseTab = ({
                       value={amount} 
                       onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))} 
                       onKeyDown={handleAmountKeyDown}
-                      className="bg-transparent border-none outline-none text-left w-full focus:ring-0 placeholder-gray-700 font-black" 
+                      className="bg-transparent border-none outline-none text-left w-full focus:ring-0 placeholder-gray-700 font-semibold" 
                       placeholder="0.00" 
                     />
                   </div>
                   {calcHistory && (
-                    <p className="text-[10px] uppercase tracking-widest text-gray-500 mt-2 font-bold">Press = or Enter to calculate</p>
+                    <p className="text-[10px] uppercase tracking-widest text-[#64748B] mt-2 font-bold">Press = or Enter to calculate</p>
                   )}
                 </div>
 
@@ -982,72 +975,72 @@ const AddExpenseTab = ({
                 />
 
                 {/* Details */}
-                <div className="relative bg-[#080d19]/90 rounded-2xl border border-gray-800/80 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all overflow-hidden shadow-inner h-[48px] flex items-center">
-                  <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} className="w-full bg-transparent px-4 py-2 text-sm font-medium text-gray-100 placeholder-gray-600 focus:outline-none" placeholder={`What was this ${type.toLowerCase()} for?`} />
+                <div className="relative bg-[#0B0F19] rounded-2xl border border-white/[0.06] focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all overflow-hidden h-[48px] flex items-center">
+                  <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} className="w-full bg-transparent px-4 py-2 text-sm font-medium text-[#F8FAFC] placeholder-[#64748B] focus:outline-none" placeholder={`What was this ${type.toLowerCase()} for?`} />
                 </div>
                 
 
 
                 {/* SAVE AS TEMPLATE */}
-                <div className="bg-[#080d19]/60 rounded-2xl border border-gray-800/80 transition-all h-[48px] flex items-center px-4">
+                <div className="bg-[#080d19]/60 rounded-2xl border border-white/[0.06] transition-all h-[48px] flex items-center px-4">
                   <div className="flex items-center justify-between cursor-pointer w-full" onClick={() => {
                       setIsSavingTemplate(!isSavingTemplate);
                       if (!isSavingTemplate && !templateName.trim()) {
                         setTemplateName(subcategory || category || '');
                       }
                   }}>
-                    <div className="text-xs font-bold text-gray-300 uppercase tracking-widest flex items-center gap-2">
+                    <div className="text-xs font-bold text-[#CBD5E1] uppercase tracking-widest flex items-center gap-2">
                       <Bookmark className="w-4 h-4 text-purple-400" /> Save as Template
                     </div>
-                    <div className={`w-11 h-6 rounded-full p-1 transition-colors duration-200 ease-in-out shadow-inner ${isSavingTemplate ? 'bg-blue-600' : 'bg-gray-700'}`}>
-                      <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform duration-200 ease-in-out ${isSavingTemplate ? 'translate-x-5' : 'translate-x-0'}`}></div>
+                    <div className={`w-11 h-6 rounded-full p-1 transition-colors duration-200 ease-in-out ${isSavingTemplate ? 'bg-blue-600' : 'bg-[#161B26]'}`}>
+                      <div className={`bg-white w-4 h-4 rounded-full  transform transition-transform duration-200 ease-in-out ${isSavingTemplate ? 'translate-x-5' : 'translate-x-0'}`}></div>
                     </div>
                   </div>
                 </div>
                 {isSavingTemplate && (
-                    <div className="flex flex-col gap-3 animate-in fade-in slide-in-from-top-2 duration-200 bg-[#080d19]/80 p-4 rounded-2xl border border-gray-800/80">
+                    <div className="flex flex-col gap-3 animate-in fade-in slide-in-from-top-2 duration-200 bg-[#080d19]/80 p-4 rounded-2xl border border-white/[0.06]">
                       <input 
                         type="text" 
                         value={templateName} 
                         onChange={(e) => setTemplateName(e.target.value)} 
                         required={isSavingTemplate} 
                         placeholder="Template Name (e.g. Wifi Router Bill)" 
-                        className="w-full bg-gray-800/80 px-4 py-2.5 text-sm text-gray-100 rounded-xl border border-gray-700 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all placeholder-gray-500" 
+                        className="w-full bg-[#161B26] px-4 py-2.5 text-sm text-[#F8FAFC] rounded-xl border border-white/[0.08] focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all placeholder-[#64748B]" 
                       />
                       <input 
                         type="text" 
                         value={templateDesc} 
                         onChange={(e) => setTemplateDesc(e.target.value)} 
                         placeholder="Template Description (Optional)" 
-                        className="w-full bg-gray-800/80 px-4 py-2.5 text-sm text-gray-100 rounded-xl border border-gray-700 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all placeholder-gray-500" 
+                        className="w-full bg-[#161B26] px-4 py-2.5 text-sm text-[#F8FAFC] rounded-xl border border-white/[0.08] focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all placeholder-[#64748B]" 
                       />
 
                       {/* Renewal / Cycle Tracking Toggle */}
-                      <div className="pt-2 border-t border-gray-700/50 flex flex-col gap-2.5">
+                      <div className="pt-2 border-t border-white/[0.08] flex flex-col gap-2.5">
                         <div 
                           className="flex items-center justify-between cursor-pointer py-1"
                           onClick={() => setTemplateTrackCycle(!templateTrackCycle)}
                         >
                           <div className="flex items-center gap-2">
-                            <RotateCw className={`w-3.5 h-3.5 ${templateTrackCycle ? 'text-emerald-400 animate-spin-slow' : 'text-gray-400'}`} />
-                            <span className="text-xs font-bold text-gray-200">Track Renewal / Cycle</span>
+                            <RotateCw className={`w-3.5 h-3.5 ${templateTrackCycle ? 'text-emerald-400 animate-spin-slow' : 'text-[#94A3B8]'}`} />
+                            <span className="text-xs font-bold text-[#E2E8F0]">Track Renewal / Cycle</span>
                           </div>
-                          <div className={`w-9 h-5 rounded-full p-0.5 transition-colors duration-200 ease-in-out shadow-inner ${templateTrackCycle ? 'bg-emerald-500' : 'bg-gray-700'}`}>
-                            <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform duration-200 ease-in-out ${templateTrackCycle ? 'translate-x-4' : 'translate-x-0'}`}></div>
+                          <div className={`w-9 h-5 rounded-full p-0.5 transition-colors duration-200 ease-in-out ${templateTrackCycle ? 'bg-emerald-500' : 'bg-[#161B26]'}`}>
+                            <div className={`bg-white w-4 h-4 rounded-full  transform transition-transform duration-200 ease-in-out ${templateTrackCycle ? 'translate-x-4' : 'translate-x-0'}`}></div>
                           </div>
                         </div>
 
                         {templateTrackCycle && (
-                          <div className="flex flex-col gap-2 bg-gray-800/60 p-2.5 rounded-xl border border-gray-700/60 animate-in fade-in duration-200">
+                          <div className="flex flex-col gap-2 bg-[#161B26] p-2.5 rounded-xl border border-white/[0.08] animate-in fade-in duration-200">
                             <div className="flex items-center justify-between">
-                              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Cycle Period (Days)</span>
+                              <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider">Cycle Period (Days)</span>
                               <div className="flex gap-1.5">
                                 {['7', '14', '30', '60'].map((d) => (
                                   <button
                                     key={d}
                                     type="button"
                                     onClick={() => setTemplateCycleDays(d)}
-                                    className={`text-[10px] font-bold px-2 py-0.5 rounded-md transition-all ${templateCycleDays === d ? 'bg-emerald-500 text-white shadow-sm' : 'bg-gray-700/60 text-gray-300 hover:bg-gray-700'}`}
+                                    className={`text-[10px] font-bold px-2 py-0.5 rounded-md transition-all ${templateCycleDays === d ? 'bg-emerald-500 text-white ' : 'bg-[#161B26] text-[#CBD5E1] hover:bg-white/[0.08]'}`}
                                   >
                                     {d}d
                                   </button>
@@ -1062,11 +1055,11 @@ const AddExpenseTab = ({
                                 value={templateCycleDays} 
                                 onChange={(e) => setTemplateCycleDays(e.target.value)} 
                                 placeholder="30" 
-                                className="w-full bg-gray-900/90 px-3 py-1.5 text-xs text-gray-100 font-bold rounded-lg border border-gray-700 focus:outline-none focus:border-emerald-500" 
+                                className="w-full bg-[#161B26] px-3 py-1.5 text-xs text-[#F8FAFC] font-bold rounded-lg border border-white/[0.08] focus:outline-none focus:border-emerald-500" 
                               />
-                              <span className="text-xs font-bold text-gray-400 shrink-0">Days</span>
+                              <span className="text-xs font-bold text-[#94A3B8] shrink-0">Days</span>
                             </div>
-                            <p className="text-[9px] text-gray-400 italic">
+                            <p className="text-[9px] text-[#94A3B8]">
                               Progress bar will track renewal every {templateCycleDays || 30} days from the payment date.
                             </p>
                           </div>
@@ -1094,7 +1087,7 @@ const AddExpenseTab = ({
                       setIsTemplateSelected(false);
                       setSelectedTemplateId(null);
                     }} 
-                    className="bg-gray-900/90 hover:bg-gray-800 text-gray-400 hover:text-rose-400 border border-gray-800 font-black tracking-widest uppercase py-4 px-6 rounded-2xl transition-all shadow-md active:scale-[0.98] flex items-center justify-center shrink-0 cursor-pointer text-xs"
+                    className="bg-[#161B26] hover:bg-white/[0.05] text-[#94A3B8] hover:text-rose-400 border border-white/[0.06] font-semibold tracking-widest uppercase py-4 px-6 rounded-2xl transition-all  active:scale-[0.98] flex items-center justify-center shrink-0 cursor-pointer text-xs"
                     title="Clear Fields"
                   >
                     CLEAR
@@ -1102,11 +1095,11 @@ const AddExpenseTab = ({
                   <button 
                     type="submit" 
                     disabled={!isIncome && categories.length === 0} 
-                    className={`flex-1 bg-gradient-to-r ${
+                    className={`flex-1 bg-[#3B82F6] ${
                       isIncome 
-                        ? 'from-emerald-600 via-teal-600 to-emerald-500 shadow-emerald-900/40 hover:from-emerald-500' 
-                        : 'from-rose-600 via-rose-500 to-orange-500 shadow-rose-900/40 hover:from-rose-500'
-                    } text-white font-black tracking-widest uppercase py-4 rounded-2xl transition-all shadow-xl active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2.5 text-base`}
+                        ? 'bg-[#10B981] hover:bg-[#059669]' 
+                        : 'bg-[#F43F5E] hover:bg-[#E11D48]'
+                    } text-white font-semibold tracking-widest uppercase py-4 rounded-2xl transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2.5 text-base`}
                   >
                     <PlusCircle className="w-5 h-5" /> SAVE {type.toUpperCase()}
                   </button>
@@ -1117,17 +1110,16 @@ const AddExpenseTab = ({
           </form>
 
           {/* COLUMN 3: Recent Activity (Past 3 Days) */}
-          <div className="bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#030611] p-5 sm:p-6 rounded-[2rem] border border-gray-800/80 shadow-2xl flex flex-col h-full relative overflow-hidden group transition-all duration-500">
-            <div className="absolute top-0 right-0 w-64 h-64 bg-purple-500/10 rounded-full blur-[100px] pointer-events-none group-hover:bg-purple-500/20 transition-all duration-700"></div>
+          <div className="bg-[#111622] p-5 sm:p-6 rounded-2xl border border-white/[0.06] flex flex-col h-full relative overflow-hidden group transition-all duration-500">
 
             <div className="flex items-center justify-between mb-4 flex-shrink-0 relative z-10">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-purple-500/10 rounded-xl border border-purple-500/20 shadow-inner">
+                <div className="p-2 bg-purple-500/10 rounded-xl border border-purple-500/20 ">
                   <Clock className="w-4 h-4 text-purple-400" />
                 </div>
                 <div>
                   <span className="text-[10px] font-bold text-purple-400 uppercase tracking-widest block">Audit Trail</span>
-                  <h3 className="text-sm font-black text-white tracking-wide">Recent Activity</h3>
+                  <h3 className="text-sm font-semibold text-white tracking-wide">Recent Activity</h3>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -1142,13 +1134,13 @@ const AddExpenseTab = ({
                   return (
                     <>
                       {totalExpense > 0 && (
-                        <div className="text-[10px] md:text-xs font-black text-rose-400 bg-rose-500/10 px-2 py-1 rounded-lg border border-rose-500/20 shadow-inner flex items-center gap-1" title="Past 3 Days Expense">
+                        <div className="text-[10px] md:text-xs font-semibold text-rose-400 bg-rose-500/10 px-2 py-1 rounded-lg border border-rose-500/20 flex items-center gap-1" title="Past 3 Days Expense">
                           <TrendingDown className="w-3 h-3" />
                           Rs. {totalExpense.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                         </div>
                       )}
                       {totalIncome > 0 && (
-                        <div className="text-[10px] md:text-xs font-black text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-lg border border-emerald-500/20 shadow-inner flex items-center gap-1" title="Past 3 Days Income">
+                        <div className="text-[10px] md:text-xs font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-lg border border-emerald-500/20 flex items-center gap-1" title="Past 3 Days Income">
                           <TrendingUp className="w-3 h-3" />
                           Rs. {totalIncome.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                         </div>
@@ -1163,18 +1155,18 @@ const AddExpenseTab = ({
             <div className={`mb-3.5 flex-shrink-0 relative z-10 rounded-2xl px-3 py-2 flex items-center justify-between gap-2 border transition-all ${
               undoStack.length > 0
                 ? 'bg-amber-500/10 border-amber-500/25'
-                : 'bg-gray-900/40 border-gray-800/60'
+                : 'bg-[#161B26] border-white/[0.06]'
             }`}>
               <div className="flex items-center gap-2 min-w-0">
                 {undoStack.length > 0 ? (() => {
                   const latest = undoStack[0];
                   return (
                     <div className="flex flex-col min-w-0">
-                      <span className="text-[11px] text-gray-200 truncate">
-                        <span className="text-gray-400 font-semibold">Last:</span>{' '}
+                      <span className="text-[11px] text-[#E2E8F0] truncate">
+                        <span className="text-[#94A3B8] font-semibold">Last:</span>{' '}
                         <span className="font-bold text-white">{latest.label}</span>
                         {' • '}
-                        <span className="font-mono font-bold text-amber-300">Rs. {formatLKR(latest.amount || 0)}</span>
+                        <span className="tabular-nums font-bold text-amber-300">Rs. {formatLKR(latest.amount || 0)}</span>
                       </span>
                       {(latest.templateSnapshot?.wasCycleBreak || latest.createdTemplateId) && (
                         <div className="flex items-center gap-1 mt-1">
@@ -1193,7 +1185,7 @@ const AddExpenseTab = ({
                     </div>
                   );
                 })() : (
-                  <span className="text-[10px] font-medium text-gray-500 italic">No recent action to undo</span>
+                  <span className="text-[10px] font-medium text-[#64748B]">No recent action to undo</span>
                 )}
               </div>
 
@@ -1206,10 +1198,10 @@ const AddExpenseTab = ({
                     ? `Undo last ${undoStack[0].type}: ${undoStack[0].label} (Rs. ${formatLKR(undoStack[0].amount || 0)})`
                     : 'No recent action to undo'
                 }
-                className={`border font-black tracking-widest uppercase py-1.5 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 shrink-0 text-[10px] ${
+                className={`border font-semibold tracking-widest uppercase py-1.5 px-3 rounded-xl transition-all flex items-center justify-center gap-1.5 shrink-0 text-[10px] ${
                   undoStack.length > 0 && !isUndoing
-                    ? 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 hover:text-amber-200 border-amber-500/40 active:scale-[0.96] cursor-pointer shadow-sm shadow-amber-950/30'
-                    : 'bg-gray-900/60 text-gray-600 border-gray-800 cursor-not-allowed'
+                    ? 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 hover:text-amber-200 border-amber-500/40 active:scale-[0.96] cursor-pointer  '
+                    : 'bg-[#161B26] text-[#64748B] border-white/[0.06] cursor-not-allowed'
                 }`}
               >
                 {isUndoing ? (
@@ -1219,7 +1211,7 @@ const AddExpenseTab = ({
                 )}
                 <span>Undo</span>
                 {undoStack.length > 1 && (
-                  <span className="text-[9px] font-mono bg-amber-500/30 text-amber-100 px-1.5 py-0.2 rounded-full border border-amber-400/30 leading-tight">
+                  <span className="text-[9px] tabular-nums bg-amber-500/30 text-amber-100 px-1.5 py-0.2 rounded-full border border-amber-400/30 leading-tight">
                     {undoStack.length}
                   </span>
                 )}
@@ -1232,33 +1224,33 @@ const AddExpenseTab = ({
                 const dayIncome = group.txs.filter(t => t.type === 'Income').reduce((s, t) => s + t.amount, 0);
 
                 return (
-                  <div key={group.key} className="bg-gray-900/60 rounded-2xl border border-gray-800/80 overflow-hidden shadow-inner transition-all">
+                  <div key={group.key} className="bg-[#161B26] rounded-2xl border border-white/[0.06] overflow-hidden transition-all">
                     {/* Header */}
                     <div 
                       onClick={() => group.canCollapse && toggleDayCollapse(group.key)}
-                      className={`px-3.5 py-2.5 flex items-center justify-between transition-colors ${group.canCollapse ? 'cursor-pointer hover:bg-gray-800/50' : 'bg-gray-800/40 border-b border-gray-800/60'}`}
+                      className={`px-3.5 py-2.5 flex items-center justify-between transition-colors ${group.canCollapse ? 'cursor-pointer hover:bg-[#161B26]' : 'bg-[#161B26] border-b border-white/[0.06]'}`}
                     >
                       <div className="flex items-center gap-2">
-                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-gray-200">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#E2E8F0]">
                           {group.title}
                         </span>
                         {group.subtitle && (
-                          <span className="text-[9px] text-gray-500 font-medium hidden sm:inline">
+                          <span className="text-[9px] text-[#64748B] font-medium hidden sm:inline">
                             ({group.subtitle})
                           </span>
                         )}
-                        <span className="text-[10px] font-bold text-gray-500 bg-gray-800 px-1.5 py-0.2 rounded-md border border-gray-700/50">
+                        <span className="text-[10px] font-bold text-[#64748B] bg-[#161B26] px-1.5 py-0.2 rounded-md border border-white/[0.08]">
                           {group.txs.length}
                         </span>
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <div className="text-[10px] font-bold text-gray-400 flex items-center gap-1.5">
+                        <div className="text-[10px] font-bold text-[#94A3B8] flex items-center gap-1.5">
                           {dayExpense > 0 && <span className="text-rose-400/90">-Rs. {formatLKR(dayExpense)}</span>}
                           {dayIncome > 0 && <span className="text-emerald-400/90">+Rs. {formatLKR(dayIncome)}</span>}
                         </div>
                         {group.canCollapse && (
-                          <div className="text-gray-400 p-0.5">
+                          <div className="text-[#94A3B8] p-0.5">
                             <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${group.isCollapsed ? '' : 'rotate-180'}`} />
                           </div>
                         )}
@@ -1269,10 +1261,10 @@ const AddExpenseTab = ({
                     {!group.isCollapsed && (
                       <div className="p-3 pt-2 relative">
                         {group.txs.length === 0 ? (
-                          <p className="text-gray-500 italic text-[10px] py-1 pl-2">No transactions recorded.</p>
+                          <p className="text-[#64748B] text-[10px] py-1 pl-2">No transactions recorded.</p>
                         ) : (
                           <div className="space-y-3 relative">
-                            <div className="absolute left-[44px] top-2 bottom-2 w-px bg-gray-800"></div>
+                            <div className="absolute left-[44px] top-2 bottom-2 w-px bg-[#161B26]"></div>
                             {group.txs.map((t) => {
                               const isTxIncome = t.type === 'Income';
                               const d = new Date(t.date);
@@ -1295,13 +1287,13 @@ const AddExpenseTab = ({
                                 <div key={t.id} className="relative flex items-start">
                                   {/* Time */}
                                   <div className="w-10 flex-shrink-0 text-right pt-0.5 pr-2">
-                                    <p className="text-[10px] font-black text-gray-300 leading-tight">{mainText}</p>
-                                    <p className="text-[8px] font-bold text-gray-500 tracking-wider mt-0.5">{subText}</p>
+                                    <p className="text-[10px] font-semibold text-[#CBD5E1] leading-tight">{mainText}</p>
+                                    <p className="text-[8px] font-bold text-[#64748B] tracking-wider mt-0.5">{subText}</p>
                                   </div>
 
                                   {/* Dot */}
                                   <div className="relative w-3 h-full flex flex-col items-center justify-start pt-1.5 flex-shrink-0">
-                                    <div className={`w-2 h-2 rounded-full border border-gray-900 z-10 relative ${isTxIncome ? 'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]' : 'bg-rose-400 shadow-[0_0_6px_rgba(251,113,133,0.8)]'}`}></div>
+                                    <div className={`w-2 h-2 rounded-full border border-[#111622] z-10 relative ${isTxIncome ? 'bg-emerald-400 ' : 'bg-rose-400 '}`}></div>
                                   </div>
 
                                   {/* Item */}
@@ -1311,21 +1303,21 @@ const AddExpenseTab = ({
                                         {isTxIncome ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
                                       </div>
                                       <div>
-                                        <h4 className="font-bold text-gray-200 text-[11px] flex items-center gap-1.5 group-hover:text-white transition-colors">
+                                        <h4 className="font-bold text-[#E2E8F0] text-[11px] flex items-center gap-1.5 group-hover:text-white transition-colors">
                                           <span className="line-clamp-1 max-w-[120px]">{t.subcategory || t.category}</span>
                                         </h4>
-                                        <p className="text-[8px] text-gray-500 font-bold uppercase tracking-wider mt-0.5">{t.category}</p>
+                                        <p className="text-[8px] text-[#64748B] font-bold uppercase tracking-wider mt-0.5">{t.category}</p>
                                       </div>
                                     </div>
                                     <div className="flex items-center gap-1.5 pt-0.5">
-                                      <div className={`font-black whitespace-nowrap text-[11px] ${isTxIncome ? 'text-emerald-400' : 'text-gray-300'}`}>
+                                      <div className={`font-semibold whitespace-nowrap text-[11px] ${isTxIncome ? 'text-emerald-400' : 'text-[#CBD5E1]'}`}>
                                         {isTxIncome ? '+' : '-'}Rs. {formatLKR(t.amount)}
                                       </div>
                                       {handleDeleteTransaction && (
                                         <button 
                                           type="button" 
                                           onClick={() => handleDeleteTransaction(t.id)} 
-                                          className="opacity-0 group-hover:opacity-100 transition-opacity p-1 text-gray-500 hover:text-rose-500 bg-gray-800 rounded-md shadow-sm"
+                                          className="opacity-0 group-hover:opacity-100 transition-opacity p-1 text-[#64748B] hover:text-rose-500 bg-[#161B26] rounded-md "
                                           title="Delete Transaction"
                                         >
                                           <Trash2 className="w-3 h-3" />

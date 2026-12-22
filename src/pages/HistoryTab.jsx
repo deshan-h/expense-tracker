@@ -1,9 +1,8 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { 
   Trash2, 
   Search, 
   Filter, 
-  ChevronDown, 
   ChevronLeft, 
   ChevronRight, 
   ChevronsUpDown,
@@ -26,11 +25,13 @@ import {
   RotateCcw,
   Check
 } from 'lucide-react';
+import SelectDropdown from '../components/ui/SelectDropdown';
 
 const HistoryTab = ({ 
   transactions, 
   lentMoney,
   savings,
+  wallets = [],
   formatLKR, 
   handleDeleteTransaction,
   handleDeleteLentHistoryEntry,
@@ -49,7 +50,13 @@ const HistoryTab = ({
 
   // Filters State
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState('Newest'); 
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [sortBy, setSortBy] = useState('Newest');
+
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedSearch(searchQuery), 180);
+    return () => clearTimeout(id);
+  }, [searchQuery]); 
   const [filterSource, setFilterSource] = useState('All'); // Accounts: All, transaction, saving, lent
   const [filterCategory, setFilterCategory] = useState('All');
   const [filterSubcategory, setFilterSubcategory] = useState('All');
@@ -192,15 +199,16 @@ const HistoryTab = ({
       })));
     }
 
-    // Savings
+    // Savings / Wallets
     if (savings) {
+      const wMap = new Map((wallets || []).map(w => [w.id, w.name]));
       combined = combined.concat(savings.map(s => ({
         id: s.id,
         source: 'saving',
         type: s.type, // 'Deposit', 'Withdrawal'
         amount: s.amount,
         title: s.description || '-',
-        category: 'Savings',
+        category: wMap.get(s.wallet_id) || 'NSB Savings',
         subcategory: s.type,
         date: s.date,
         originalRecord: s
@@ -244,7 +252,7 @@ const HistoryTab = ({
     }
 
     return combined;
-  }, [transactions, savings, lentMoney]);
+  }, [transactions, savings, wallets, lentMoney]);
 
   // Apply Filters
   const filteredAndSortedHistory = useMemo(() => {
@@ -259,7 +267,7 @@ const HistoryTab = ({
         }
 
         // Search query
-        const searchLower = searchQuery.toLowerCase();
+        const searchLower = debouncedSearch.toLowerCase();
         if (searchLower) {
           const matchesSearch = 
             (record.title && record.title.toLowerCase().includes(searchLower)) || 
@@ -320,7 +328,7 @@ const HistoryTab = ({
         if (sortBy === 'Lowest') return a.amount - b.amount;
         return 0;
       });
-  }, [allHistory, isAllTime, selectedYear, selectedMonth, searchQuery, filterSource, recordType, filterCategory, filterSubcategory, amountRange, sortBy]);
+  }, [allHistory, isAllTime, selectedYear, selectedMonth, debouncedSearch, filterSource, recordType, filterCategory, filterSubcategory, amountRange, sortBy]);
 
   // Labels options based on selected category or all categories
   const availableLabels = useMemo(() => {
@@ -355,7 +363,7 @@ const HistoryTab = ({
     if (source === 'debt_repayment') {
       return <ArrowDownCircle className="w-4 h-4 text-emerald-500" />;
     }
-    return <History className="w-4 h-4 text-gray-500" />;
+    return <History className="w-4 h-4 text-[#64748B]" />;
   };
 
   const getAmountColor = (source, type) => {
@@ -371,7 +379,7 @@ const HistoryTab = ({
     if (source === 'lent_payment') return 'text-emerald-400';
     if (source === 'debt_borrow') return 'text-rose-400';
     if (source === 'debt_repayment') return 'text-emerald-400';
-    return 'text-gray-400';
+    return 'text-[#94A3B8]';
   };
 
   const getAmountPrefix = (source, type) => {
@@ -440,77 +448,157 @@ const HistoryTab = ({
   );
 
   return (
-    <div className="w-[100vw] relative left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] min-h-[calc(100vh-120px)]">
-      <div className="px-2 md:px-6 pt-1 pb-10 w-full max-w-[1700px] mx-auto">
-        
-        {/* Full-tab Ambient Glows */}
-        <div className="absolute top-[8%] left-[5%] w-[35vw] h-[35vw] bg-emerald-600/5 rounded-full blur-[140px] pointer-events-none"></div>
-        <div className="absolute bottom-[10%] right-[5%] w-[35vw] h-[35vw] bg-blue-600/5 rounded-full blur-[140px] pointer-events-none"></div>
+    <div className="space-y-5">
+      {/* Page Header Row */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-semibold text-[#F8FAFC] tracking-tight">
+            Transactions Ledger
+          </h1>
+          <p className="text-xs sm:text-sm text-[#94A3B8] mt-0.5">
+            Search, filter, edit &amp; audit expenses, income, wallets and debt records
+          </p>
+        </div>
 
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={handleResetFilters}
+            className="h-9 px-3 rounded-xl bg-[#111622] hover:bg-[#161B26] border border-white/[0.08] text-xs font-medium text-[#CBD5E1] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Reset
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditingRecord({
+              isNew: true,
+              source: 'transaction',
+              type: 'Expense',
+              amount: '',
+              description: '',
+              category: categories?.[0]?.name || '',
+              subcategory: '',
+              date: new Date().toISOString()
+            })}
+            className="h-9 px-4 rounded-xl bg-[#3B82F6] hover:bg-[#2563EB] text-white text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            Quick Record
+          </button>
+        </div>
+      </div>
+
+      <div className="space-y-5">
         {/* Mobile Filter Toggle Button */}
-        <div className="md:hidden flex items-center justify-between p-3 mb-3 bg-gray-900/80 backdrop-blur-md rounded-2xl border border-gray-800">
+        <div className="md:hidden flex items-center justify-between p-3 mb-3 bg-[#111622] rounded-2xl border border-white/[0.06]">
           <div className="flex items-center gap-2">
-            <h2 className="text-lg font-bold text-gray-100">Records</h2>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-bold border border-emerald-500/20">
+            <h2 className="text-sm font-semibold text-[#F8FAFC]">Filters</h2>
+            <span className="text-[11px] px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 font-medium border border-blue-500/25 tabular-nums">
               {filteredAndSortedHistory.length}
             </span>
           </div>
           <button 
             onClick={() => setIsMobileFilterOpen(!isMobileFilterOpen)}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-semibold rounded-xl border border-gray-700 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-[#161B26] hover:bg-white/[0.08] text-[#E2E8F0] text-xs font-medium rounded-lg border border-white/[0.08] transition-colors cursor-pointer"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-emerald-400" />
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#60A5FA]" />
             {isMobileFilterOpen ? 'Hide Filters' : 'Show Filters'}
           </button>
         </div>
 
         {/* 2-COLUMN LAYOUT: SIDEBAR (FILTERS) + MAIN (RECORDS) */}
-        <div className="flex flex-col md:flex-row items-start gap-5 relative z-10">
+        <div className="flex flex-col md:flex-row items-start gap-5">
 
           {/* ======================================================== */}
-          {/* LEFT SIDEBAR: FILTERS PANEL                             */}
+          {/* LEFT SIDEBAR: FILTERS PANEL */}
           {/* ======================================================== */}
-          <aside className={`w-full md:w-[310px] lg:w-[330px] shrink-0 bg-gray-900/60 backdrop-blur-xl p-4 sm:p-5 rounded-3xl border border-gray-800/80 shadow-2xl transition-all duration-300 ${isMobileFilterOpen ? 'block' : 'hidden md:block'}`}>
+          <aside className={`w-full md:w-[300px] lg:w-[320px] shrink-0 bg-[#111622] p-4 sm:p-5 rounded-2xl border border-white/[0.06] ${isMobileFilterOpen ? 'block' : 'hidden md:block'}`}>
             
-            {/* Header: Records + Action Buttons */}
-            <div className="flex items-center justify-between pb-4 border-b border-gray-800/80">
-              <h2 className="text-2xl font-black text-gray-100 tracking-tight">Records</h2>
-              <div className="flex items-center gap-2">
-                <button 
-                  onClick={handleResetFilters}
-                  title="Reset to defaults"
-                  className="p-2 bg-gray-800/60 hover:bg-gray-700/80 text-gray-400 hover:text-gray-200 rounded-xl border border-gray-700/50 transition-colors cursor-pointer shadow-sm"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                </button>
-                <button 
-                  onClick={() => setEditingRecord({
-                    isNew: true,
-                    source: 'transaction',
-                    type: 'Expense',
-                    amount: '',
-                    description: '',
-                    category: categories?.[0]?.name || '',
-                    subcategory: '',
-                    date: new Date().toISOString()
-                  })}
-                  title="Quick Add Record"
-                  className="p-2 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white rounded-xl transition-all shadow-md shadow-emerald-500/20 cursor-pointer"
-                >
-                  <Plus className="w-4 h-4 stroke-[2.5]" />
-                </button>
-              </div>
+            {/* Header: Filters */}
+            <div className="flex items-center justify-between pb-3.5 border-b border-white/[0.06]">
+              <h2 className="text-sm font-semibold text-[#F8FAFC] inline-flex items-center gap-2">
+                <SlidersHorizontal className="w-4 h-4 text-[#60A5FA]" />
+                Filters
+              </h2>
+              <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-white/[0.05] text-[#94A3B8] tabular-nums">
+                {filteredAndSortedHistory.length} matched
+              </span>
             </div>
 
             {/* Filter Fields Form */}
             <div className="space-y-4 pt-4">
 
+              {/* 0. Period / Month Navigator */}
+              <div>
+                <label className="text-xs font-medium text-[#94A3B8] block mb-1.5">Period</label>
+                <div className="flex items-center justify-between gap-1.5 bg-[#0B0F19] p-1 rounded-xl border border-white/[0.08]">
+                  <button
+                    type="button"
+                    onClick={handlePrevMonth}
+                    title="Previous month"
+                    className="w-8 h-8 flex items-center justify-center text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-white/[0.06] rounded-lg transition-colors cursor-pointer shrink-0"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+
+                  <div className="relative flex-1 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => setShowMonthDropdown(!showMonthDropdown)}
+                      className="w-full h-8 flex items-center justify-between gap-1.5 px-2.5 bg-[#161B26] hover:bg-white/[0.06] border border-white/[0.06] rounded-lg text-xs font-medium text-[#F8FAFC] transition-colors cursor-pointer"
+                    >
+                      <span className="truncate">{currentMonthLabel}</span>
+                      <ChevronsUpDown className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" />
+                    </button>
+
+                    {showMonthDropdown && (
+                      <div className="absolute top-full mt-1.5 left-0 right-0 z-50 bg-[#111622] border border-white/[0.08] rounded-xl p-1.5 shadow-xl shadow-black/50">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsAllTime(false);
+                            setSelectedYear(today.getFullYear());
+                            setSelectedMonth(today.getMonth());
+                            setShowMonthDropdown(false);
+                          }}
+                          className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-colors flex items-center justify-between cursor-pointer ${isCurrentMonth ? 'bg-[#3B82F6]/15 text-[#60A5FA]' : 'text-[#CBD5E1] hover:bg-white/[0.05]'}`}
+                        >
+                          <span>This month</span>
+                          {isCurrentMonth && <Check className="w-3.5 h-3.5" />}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsAllTime(true);
+                            setShowMonthDropdown(false);
+                          }}
+                          className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-colors flex items-center justify-between cursor-pointer ${isAllTime ? 'bg-[#3B82F6]/15 text-[#60A5FA]' : 'text-[#CBD5E1] hover:bg-white/[0.05]'}`}
+                        >
+                          <span>All time</span>
+                          {isAllTime && <Check className="w-3.5 h-3.5" />}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleNextMonth}
+                    title="Next month"
+                    className="w-8 h-8 flex items-center justify-center text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-white/[0.06] rounded-lg transition-colors cursor-pointer shrink-0"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
               {/* 1. My Filter Preset Selector */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-semibold text-gray-400 flex items-center gap-1.5">
+                  <label className="text-xs font-semibold text-[#94A3B8] flex items-center gap-1.5">
                     My filter
-                    <span title="Save or load your favorite filter combinations" className="cursor-help text-gray-500 hover:text-gray-300">
+                    <span title="Save or load your favorite filter combinations" className="cursor-help text-[#64748B] hover:text-[#CBD5E1]">
                       <Info className="w-3.5 h-3.5" />
                     </span>
                   </label>
@@ -519,20 +607,20 @@ const HistoryTab = ({
                   )}
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="relative flex-1">
-                    <Filter className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                    <select
-                      value={selectedPreset}
-                      onChange={(e) => handleSelectPreset(e.target.value)}
-                      className="w-full bg-gray-800/60 rounded-xl border border-gray-700/60 pl-10 pr-8 py-2.5 text-xs font-medium text-gray-200 focus:outline-none focus:border-emerald-500 appearance-none cursor-pointer transition-colors"
-                    >
-                      <option value="">Select filter</option>
-                      {savedPresets.map((preset) => (
-                        <option key={preset.id} value={preset.name}>{preset.name}</option>
-                      ))}
-                    </select>
-                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />
-                  </div>
+                  <SelectDropdown
+                    value={selectedPreset}
+                    onChange={handleSelectPreset}
+                    icon={Filter}
+                    placeholder="Select filter"
+                    className="flex-1 min-w-0"
+                    options={[
+                      { value: '', label: 'Select filter' },
+                      ...savedPresets.map((preset) => ({
+                        value: preset.name,
+                        label: preset.name,
+                      })),
+                    ]}
+                  />
                   <button
                     onClick={handleSavePreset}
                     title="Save current filters as preset"
@@ -545,20 +633,20 @@ const HistoryTab = ({
 
               {/* 2. Search */}
               <div>
-                <label className="text-xs font-semibold text-gray-400 mb-1.5 block">Search</label>
+                <label className="text-xs font-semibold text-[#94A3B8] mb-1.5 block">Search</label>
                 <div className="relative">
-                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8] pointer-events-none" />
                   <input
                     type="text"
                     placeholder="Search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full bg-gray-800/60 rounded-xl border border-gray-700/60 pl-10 pr-3.5 py-2.5 text-xs font-medium text-gray-100 placeholder-gray-500 focus:outline-none focus:border-emerald-500 transition-colors"
+                    className="w-full bg-[#161B26] rounded-xl border border-white/[0.08] pl-10 pr-3.5 py-2.5 text-xs font-medium text-[#F8FAFC] placeholder-[#64748B] focus:outline-none focus:border-emerald-500 transition-colors"
                   />
                   {searchQuery && (
                     <button 
                       onClick={() => setSearchQuery('')}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#CBD5E1]"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -568,118 +656,99 @@ const HistoryTab = ({
 
               {/* 3. Sort by */}
               <div>
-                <label className="text-xs font-semibold text-gray-400 mb-1.5 block">Sort by</label>
-                <div className="relative">
-                  <ArrowUpDown className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                  <select
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
-                    className="w-full bg-gray-800/60 rounded-xl border border-gray-700/60 pl-10 pr-8 py-2.5 text-xs font-medium text-gray-200 focus:outline-none focus:border-emerald-500 appearance-none cursor-pointer transition-colors"
-                  >
-                    <option value="Newest">Time (newest first)</option>
-                    <option value="Oldest">Time (oldest first)</option>
-                    <option value="Highest">Amount (highest first)</option>
-                    <option value="Lowest">Amount (lowest first)</option>
-                  </select>
-                  <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />
-                </div>
+                <label className="text-xs font-medium text-[#94A3B8] mb-1.5 block">Sort by</label>
+                <SelectDropdown
+                  value={sortBy}
+                  onChange={setSortBy}
+                  icon={ArrowUpDown}
+                  options={[
+                    { value: 'Newest', label: 'Time (newest first)' },
+                    { value: 'Oldest', label: 'Time (oldest first)' },
+                    { value: 'Highest', label: 'Amount (highest first)' },
+                    { value: 'Lowest', label: 'Amount (lowest first)' },
+                  ]}
+                />
               </div>
 
               {/* 4. Accounts (Source) */}
               <div>
-                <label className="text-xs font-semibold text-gray-400 mb-1.5 block">Accounts</label>
-                <div className="relative">
-                  <Wallet className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                  <select
-                    value={filterSource}
-                    onChange={(e) => setFilterSource(e.target.value)}
-                    className="w-full bg-gray-800/60 rounded-xl border border-gray-700/60 pl-10 pr-8 py-2.5 text-xs font-medium text-gray-200 focus:outline-none focus:border-emerald-500 appearance-none cursor-pointer transition-colors"
-                  >
-                    <option value="All">All accounts</option>
-                    <option value="transaction">Regular Transactions</option>
-                    <option value="saving">Savings</option>
-                    <option value="lent">Money Lent (Receivables)</option>
-                    <option value="borrowed">Money Borrowed (Debts)</option>
-                  </select>
-                  <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />
-                </div>
+                <label className="text-xs font-medium text-[#94A3B8] mb-1.5 block">Accounts</label>
+                <SelectDropdown
+                  value={filterSource}
+                  onChange={setFilterSource}
+                  icon={Wallet}
+                  options={[
+                    { value: 'All', label: 'All accounts' },
+                    { value: 'transaction', label: 'Regular Transactions' },
+                    { value: 'saving', label: 'Wallets' },
+                    { value: 'lent', label: 'Money Lent (Receivables)' },
+                    { value: 'borrowed', label: 'Money Borrowed (Debts)' },
+                  ]}
+                />
               </div>
 
               {/* 5. Categories */}
               <div>
-                <label className="text-xs font-semibold text-gray-400 mb-1.5 block">Categories</label>
-                <div className="relative">
-                  <LayoutGrid className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                  <select
-                    value={filterCategory}
-                    onChange={(e) => {
-                      setFilterCategory(e.target.value);
-                      setFilterSubcategory('All');
-                    }}
-                    className="w-full bg-gray-800/60 rounded-xl border border-gray-700/60 pl-10 pr-8 py-2.5 text-xs font-medium text-gray-200 focus:outline-none focus:border-emerald-500 appearance-none cursor-pointer transition-colors"
-                  >
-                    <option value="All">All categories</option>
-                    {categories?.map((cat) => (
-                      <option key={cat.id} value={cat.name}>{cat.name}</option>
-                    ))}
-                  </select>
-                  <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />
-                </div>
+                <label className="text-xs font-medium text-[#94A3B8] mb-1.5 block">Categories</label>
+                <SelectDropdown
+                  value={filterCategory}
+                  onChange={(val) => {
+                    setFilterCategory(val);
+                    setFilterSubcategory('All');
+                  }}
+                  icon={LayoutGrid}
+                  options={[
+                    { value: 'All', label: 'All categories' },
+                    ...(categories?.map((cat) => ({ value: cat.name, label: cat.name })) || []),
+                  ]}
+                />
               </div>
 
               {/* 6. Labels */}
               <div>
-                <label className="text-xs font-semibold text-gray-400 mb-1.5 block">Labels</label>
-                <div className="relative">
-                  <Tag className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                  <select
-                    value={filterSubcategory}
-                    onChange={(e) => setFilterSubcategory(e.target.value)}
-                    className="w-full bg-gray-800/60 rounded-xl border border-gray-700/60 pl-10 pr-8 py-2.5 text-xs font-medium text-gray-200 focus:outline-none focus:border-emerald-500 appearance-none cursor-pointer transition-colors"
-                  >
-                    <option value="All">All</option>
-                    {availableLabels.map((label, idx) => (
-                      <option key={idx} value={label}>{label}</option>
-                    ))}
-                  </select>
-                  <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />
-                </div>
+                <label className="text-xs font-medium text-[#94A3B8] mb-1.5 block">Labels</label>
+                <SelectDropdown
+                  value={filterSubcategory}
+                  onChange={setFilterSubcategory}
+                  icon={Tag}
+                  options={[
+                    { value: 'All', label: 'All' },
+                    ...availableLabels.map((label) => ({ value: label, label })),
+                  ]}
+                />
               </div>
 
               {/* 7. Record types */}
               <div>
-                <label className="text-xs font-semibold text-gray-400 mb-1.5 block">Record types</label>
-                <div className="relative">
-                  <ArrowRightLeft className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                  <select
-                    value={recordType}
-                    onChange={(e) => setRecordType(e.target.value)}
-                    className="w-full bg-gray-800/60 rounded-xl border border-gray-700/60 pl-10 pr-8 py-2.5 text-xs font-medium text-gray-200 focus:outline-none focus:border-emerald-500 appearance-none cursor-pointer transition-colors"
-                  >
-                    <option value="All">All Record types</option>
-                    <option value="Expense">Expense</option>
-                    <option value="Income">Income</option>
-                    <option value="Deposit">Deposit (Savings)</option>
-                    <option value="Withdrawal">Withdrawal (Savings)</option>
-                    <option value="Lent (Borrow)">Lent (Borrow)</option>
-                    <option value="Lent (Payment)">Lent (Payment)</option>
-                    <option value="Debt (Borrowed)">Debt (Borrowed)</option>
-                    <option value="Debt (Repaid)">Debt Repayment (Paid)</option>
-                  </select>
-                  <ChevronsUpDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" />
-                </div>
+                <label className="text-xs font-medium text-[#94A3B8] mb-1.5 block">Record types</label>
+                <SelectDropdown
+                  value={recordType}
+                  onChange={setRecordType}
+                  icon={ArrowRightLeft}
+                  options={[
+                    { value: 'All', label: 'All Record types' },
+                    { value: 'Expense', label: 'Expense' },
+                    { value: 'Income', label: 'Income' },
+                    { value: 'Deposit', label: 'Deposit (Wallets)' },
+                    { value: 'Withdrawal', label: 'Withdrawal (Wallets)' },
+                    { value: 'Lent (Borrow)', label: 'Lent (Borrow)' },
+                    { value: 'Lent (Payment)', label: 'Lent (Payment)' },
+                    { value: 'Debt (Borrowed)', label: 'Debt (Borrowed)' },
+                    { value: 'Debt (Repaid)', label: 'Debt Repayment (Paid)' },
+                  ]}
+                />
               </div>
 
               {/* 8. Amount Range */}
               <div className="pt-1">
-                <div className="flex items-center justify-between text-xs font-semibold text-gray-400 mb-0.5">
+                <div className="flex items-center justify-between text-xs font-semibold text-[#94A3B8] mb-0.5">
                   <span>Amount range</span>
-                  <span className="text-[11px] text-gray-500">LKR</span>
+                  <span className="text-[11px] text-[#64748B]">LKR</span>
                 </div>
-                <p className="text-[10px] text-gray-500 mb-2 leading-tight">
+                <p className="text-[10px] text-[#64748B] mb-2 leading-tight">
                   Absolute amount in referential currency
                 </p>
-                <div className="flex items-center justify-between text-[11px] font-semibold text-gray-400 mb-1 px-1">
+                <div className="flex items-center justify-between text-[11px] font-semibold text-[#94A3B8] mb-1 px-1">
                   <span>LKR {amountRange.min ? formatLKR(amountRange.min) : 0}</span>
                   <span>LKR {amountRange.max ? formatLKR(amountRange.max) : 0}</span>
                 </div>
@@ -689,14 +758,14 @@ const HistoryTab = ({
                     placeholder="0"
                     value={amountRange.min}
                     onChange={(e) => setAmountRange({ ...amountRange, min: e.target.value })}
-                    className="w-full bg-gray-800/60 rounded-xl border border-gray-700/60 px-3 py-2 text-xs font-medium text-gray-100 placeholder-gray-500 focus:outline-none focus:border-emerald-500 transition-colors text-center"
+                    className="w-full bg-[#161B26] rounded-xl border border-white/[0.08] px-3 py-2 text-xs font-medium text-[#F8FAFC] placeholder-[#64748B] focus:outline-none focus:border-emerald-500 transition-colors text-center"
                   />
                   <input
                     type="number"
                     placeholder="0"
                     value={amountRange.max}
                     onChange={(e) => setAmountRange({ ...amountRange, max: e.target.value })}
-                    className="w-full bg-gray-800/60 rounded-xl border border-gray-700/60 px-3 py-2 text-xs font-medium text-gray-100 placeholder-gray-500 focus:outline-none focus:border-emerald-500 transition-colors text-center"
+                    className="w-full bg-[#161B26] rounded-xl border border-white/[0.08] px-3 py-2 text-xs font-medium text-[#F8FAFC] placeholder-[#64748B] focus:outline-none focus:border-emerald-500 transition-colors text-center"
                   />
                 </div>
               </div>
@@ -706,7 +775,7 @@ const HistoryTab = ({
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="w-full py-2.5 px-4 rounded-xl border border-emerald-500/50 hover:border-emerald-400 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 active:scale-[0.98] text-xs font-bold transition-all duration-200 text-center cursor-pointer shadow-sm tracking-wider uppercase"
+                  className="w-full py-2 px-4 rounded-xl border border-[#3B82F6]/40 hover:border-[#3B82F6] text-[#60A5FA] hover:bg-[#3B82F6]/10 text-xs font-medium transition-colors text-center cursor-pointer"
                 >
                   Reset Filter
                 </button>
@@ -716,96 +785,32 @@ const HistoryTab = ({
           </aside>
 
           {/* ======================================================== */}
-          {/* RIGHT MAIN AREA: TOP MONTH NAV + RECORDS LIST            */}
+          {/* RIGHT MAIN AREA: RECORDS LIST */}
           {/* ======================================================== */}
           <main className="flex-1 min-w-0 w-full flex flex-col">
-
-            {/* TOP BAR: Month Navigator (< This month >) */}
-            <div className="flex items-center justify-center py-2 mb-4 w-full">
-              <div className="inline-flex items-center gap-3 bg-gray-900/60 backdrop-blur-md px-3 py-1.5 rounded-2xl border border-gray-800/80 shadow-md">
-                
-                {/* Previous Month */}
-                <button 
-                  onClick={handlePrevMonth}
-                  title="Previous month"
-                  className="p-1.5 text-gray-400 hover:text-gray-100 hover:bg-gray-800 rounded-lg transition-colors cursor-pointer"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-
-                {/* Month Dropdown / Display */}
-                <div className="relative">
-                  <button
-                    onClick={() => setShowMonthDropdown(!showMonthDropdown)}
-                    className="flex items-center gap-2 px-3 py-1 bg-gray-800/70 hover:bg-gray-800 border border-gray-700/60 rounded-xl text-xs sm:text-sm font-semibold text-gray-200 transition-all cursor-pointer min-w-[130px] justify-between"
-                  >
-                    <span>{currentMonthLabel}</span>
-                    <ChevronsUpDown className="w-3.5 h-3.5 text-gray-400" />
-                  </button>
-
-                  {/* Dropdown Menu */}
-                  {showMonthDropdown && (
-                    <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 z-50 bg-gray-900/95 backdrop-blur-xl border border-gray-700/70 rounded-2xl p-2 shadow-2xl w-48 animate-in fade-in zoom-in-95 duration-150">
-                      <button
-                        onClick={() => {
-                          setIsAllTime(false);
-                          setSelectedYear(today.getFullYear());
-                          setSelectedMonth(today.getMonth());
-                          setShowMonthDropdown(false);
-                        }}
-                        className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition-colors flex items-center justify-between ${isCurrentMonth ? 'bg-emerald-500/20 text-emerald-400' : 'text-gray-300 hover:bg-gray-800'}`}
-                      >
-                        <span>This month</span>
-                        {isCurrentMonth && <Check className="w-3.5 h-3.5" />}
-                      </button>
-                      <button
-                        onClick={() => {
-                          setIsAllTime(true);
-                          setShowMonthDropdown(false);
-                        }}
-                        className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition-colors flex items-center justify-between ${isAllTime ? 'bg-emerald-500/20 text-emerald-400' : 'text-gray-300 hover:bg-gray-800'}`}
-                      >
-                        <span>All time</span>
-                        {isAllTime && <Check className="w-3.5 h-3.5" />}
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {/* Next Month */}
-                <button 
-                  onClick={handleNextMonth}
-                  title="Next month"
-                  className="p-1.5 text-gray-400 hover:text-gray-100 hover:bg-gray-800 rounded-lg transition-colors cursor-pointer"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-
-              </div>
-            </div>
 
             {/* CONTENT AREA: EMPTY STATE OR RECORDS LIST */}
             {filteredAndSortedHistory.length === 0 ? (
               /* EMPTY STATE (Matching screenshot exactly) */
-              <div className="flex flex-col items-center justify-center min-h-[460px] text-center p-8 bg-gray-900/30 backdrop-blur-sm rounded-3xl border border-gray-800/40">
-                <p className="text-gray-400/90 text-sm md:text-base font-normal tracking-wide max-w-md">
-                  Sorry, no records were found for this combination of filters.
+              <div className="flex flex-col items-center justify-center min-h-[420px] text-center p-8 bg-[#111622] rounded-2xl border border-dashed border-white/[0.08]">
+                <p className="text-[#94A3B8] text-sm max-w-md">
+                  No records match the current filter combination.
                 </p>
               </div>
             ) : (
               /* RECORDS CONTAINER */
-              <div className="bg-gray-900/50 backdrop-blur-xl rounded-3xl border border-gray-800/80 shadow-2xl overflow-hidden flex flex-col">
+              <div className="bg-[#111622] rounded-2xl border border-white/[0.06] overflow-hidden flex flex-col">
                 
                 {/* Header Stats Bar */}
-                <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-800/80 bg-gray-900/60">
+                <div className="flex items-center justify-between px-5 py-3 border-b border-white/[0.06] bg-[#0B0F19]/60">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Filtered Records:</span>
-                    <span className="text-xs font-black text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
+                    <span className="text-xs font-medium text-[#94A3B8]">Filtered Records</span>
+                    <span className="text-[11px] font-semibold text-[#60A5FA] bg-blue-500/15 px-2 py-0.5 rounded-md border border-blue-500/25 tabular-nums">
                       {filteredAndSortedHistory.length}
                     </span>
                   </div>
-                  <div className="text-xs text-gray-400 font-medium">
-                    Showing {(safeCurrentPage - 1) * itemsPerPage + 1} - {Math.min(safeCurrentPage * itemsPerPage, filteredAndSortedHistory.length)}
+                  <div className="text-xs text-[#64748B] tabular-nums">
+                    Showing {(safeCurrentPage - 1) * itemsPerPage + 1}–{Math.min(safeCurrentPage * itemsPerPage, filteredAndSortedHistory.length)}
                   </div>
                 </div>
 
@@ -813,7 +818,7 @@ const HistoryTab = ({
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse whitespace-nowrap">
                     <thead>
-                      <tr className="border-b border-gray-800 text-[10px] uppercase tracking-widest text-gray-500 bg-gray-900/80">
+                      <tr className="border-b border-white/[0.06] text-[11px] uppercase tracking-wider text-[#64748B] bg-[#0B0F19]">
                         <th className="px-5 py-3 font-bold">Date & Time</th>
                         <th className="px-4 py-3 font-bold">Type</th>
                         <th className="px-4 py-3 font-bold">Category</th>
@@ -823,17 +828,17 @@ const HistoryTab = ({
                         <th className="px-4 py-3 font-bold text-center">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-800/50">
+                    <tbody className="divide-y divide-white/[0.06]">
                       {currentRecords.map((record) => (
-                        <tr key={record.id} className="hover:bg-gray-800/50 transition-colors group">
+                        <tr key={record.id} className="hover:bg-white/[0.025] transition-colors group">
                           
                           {/* Date & Time */}
                           <td className="px-5 py-3">
-                            <div className="flex flex-col">
-                              <span className="text-xs font-bold text-gray-200">
+                            <div className="flex flex-col tabular-nums">
+                              <span className="text-xs font-medium text-[#E2E8F0]">
                                 {new Date(record.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                               </span>
-                              <span className="text-[10px] font-semibold text-gray-500 uppercase tracking-widest mt-0.5">
+                              <span className="text-[10px] text-[#64748B] mt-0.5">
                                 {new Date(record.date).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
                               </span>
                             </div>
@@ -841,11 +846,11 @@ const HistoryTab = ({
 
                           {/* Type */}
                           <td className="px-4 py-3">
-                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider ${
-                              record.source === 'transaction' && record.type === 'Expense' ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : 
-                              (record.source === 'transaction' && (record.type === 'Income' || record.type === 'POS Income') ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' :
-                              (record.source === 'saving' ? 'bg-pink-500/10 text-pink-400 border border-pink-500/20' : 
-                              (record.source === 'lent_payment' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-blue-500/10 text-blue-400 border border-blue-500/20')))
+                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
+                              record.source === 'transaction' && record.type === 'Expense' ? 'bg-rose-500/15 text-rose-300 border border-rose-500/25' : 
+                              (record.source === 'transaction' && (record.type === 'Income' || record.type === 'POS Income') ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25' :
+                              (record.source === 'saving' ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25' : 
+                              (record.source === 'lent_payment' ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25' : 'bg-blue-500/15 text-blue-300 border border-blue-500/25')))
                             }`}>
                               {getSourceIcon(record.source, record.type)}
                               {record.type}
@@ -855,35 +860,35 @@ const HistoryTab = ({
                           {/* Category */}
                           <td className="px-4 py-3">
                             {record.category ? (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-gray-800/90 text-gray-300 border border-gray-700/70">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#161B26] text-[#CBD5E1] border border-white/[0.06]">
                                 {record.category}
                               </span>
                             ) : (
-                              <span className="text-gray-600 text-xs">-</span>
+                              <span className="text-[#64748B] text-xs">-</span>
                             )}
                           </td>
 
                           {/* Label / Subcategory */}
                           <td className="px-4 py-3">
                             {record.subcategory && record.subcategory !== '-' ? (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase bg-gray-800/50 text-gray-400 border border-gray-700/40">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] bg-white/[0.04] text-[#94A3B8] border border-white/[0.05]">
                                 {record.subcategory}
                               </span>
                             ) : (
-                              <span className="text-gray-600 text-xs">-</span>
+                              <span className="text-[#64748B] text-xs">-</span>
                             )}
                           </td>
 
                           {/* Description */}
                           <td className="px-4 py-3 max-w-[280px] truncate">
-                            <span className="font-medium text-gray-200 text-xs sm:text-sm">
+                            <span className="font-medium text-[#E2E8F0] text-xs sm:text-sm">
                               {record.title}
                             </span>
                           </td>
 
                           {/* Amount */}
                           <td className="px-5 py-3 text-right">
-                            <p className={`font-black text-sm tracking-tight ${getAmountColor(record.source, record.type)}`}>
+                            <p className={`font-semibold text-sm tabular-nums ${getAmountColor(record.source, record.type)}`}>
                               {getAmountPrefix(record.source, record.type)}Rs. {formatLKR(record.amount)}
                             </p>
                           </td>
@@ -892,7 +897,7 @@ const HistoryTab = ({
                           <td className="px-4 py-3 text-center">
                             <div className="flex items-center justify-center gap-1.5">
                               <button 
-                                className="p-1.5 text-gray-400 hover:text-blue-400 hover:bg-blue-400/10 rounded-lg transition-colors cursor-pointer" 
+                                className="p-1.5 text-[#94A3B8] hover:text-blue-400 hover:bg-blue-400/10 rounded-lg transition-colors cursor-pointer" 
                                 title="Edit Record"
                                 onClick={() => setEditingRecord(record)}
                               >
@@ -900,7 +905,7 @@ const HistoryTab = ({
                               </button>
                               <button 
                                 onClick={() => handleDelete(record)} 
-                                className="p-1.5 text-gray-400 hover:text-rose-400 hover:bg-rose-400/10 rounded-lg transition-colors cursor-pointer" 
+                                className="p-1.5 text-[#94A3B8] hover:text-rose-400 hover:bg-rose-400/10 rounded-lg transition-colors cursor-pointer" 
                                 title="Delete Record"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -916,25 +921,25 @@ const HistoryTab = ({
 
                 {/* Pagination Controls */}
                 {totalPages > 1 && (
-                  <div className="flex items-center justify-between px-5 py-4 border-t border-gray-800 bg-gray-900/40">
-                    <span className="text-xs font-semibold text-gray-500 uppercase tracking-widest">
+                  <div className="flex items-center justify-between px-5 py-3.5 border-t border-white/[0.06] bg-[#0B0F19]/60">
+                    <span className="text-xs text-[#64748B] tabular-nums">
                       Page {safeCurrentPage} of {totalPages}
                     </span>
                     <div className="flex items-center gap-2">
                       <button 
                         onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))} 
                         disabled={safeCurrentPage === 1}
-                        className="px-3 py-1.5 rounded-xl bg-gray-800 text-gray-300 text-xs font-bold uppercase tracking-wider border border-gray-700 hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                        className="h-8 px-3 rounded-lg bg-[#161B26] text-[#CBD5E1] text-xs font-medium border border-white/[0.08] hover:bg-white/[0.08] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                       >
                         Prev
                       </button>
-                      <div className="flex items-center justify-center min-w-[32px] font-bold text-gray-300 text-xs">
+                      <div className="flex items-center justify-center min-w-[28px] font-semibold text-[#F8FAFC] text-xs tabular-nums">
                         {safeCurrentPage}
                       </div>
                       <button 
                         onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))} 
                         disabled={safeCurrentPage === totalPages}
-                        className="px-3 py-1.5 rounded-xl bg-gray-800 text-gray-300 text-xs font-bold uppercase tracking-wider border border-gray-700 hover:bg-gray-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                        className="h-8 px-3 rounded-lg bg-[#161B26] text-[#CBD5E1] text-xs font-medium border border-white/[0.08] hover:bg-white/[0.08] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                       >
                         Next
                       </button>
@@ -996,11 +1001,11 @@ const EditRecordModal = ({ record, onClose, onSave, categories }) => {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-      <div className="bg-gray-900 border border-gray-700/80 rounded-3xl p-6 w-full max-w-md shadow-2xl relative">
-        <button onClick={onClose} className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors">
+      <div className="bg-[#111622] border border-white/[0.08] rounded-2xl p-6 w-full max-w-md relative">
+        <button onClick={onClose} className="absolute top-4 right-4 text-[#94A3B8] hover:text-white transition-colors">
           <X className="w-5 h-5" />
         </button>
-        <h2 className="text-lg font-bold text-gray-100 mb-6 flex items-center gap-2">
+        <h2 className="text-lg font-bold text-[#F8FAFC] mb-6 flex items-center gap-2">
           {isNew ? <Plus className="w-5 h-5 text-emerald-400" /> : <Pencil className="w-5 h-5 text-blue-400" />}
           {isNew ? 'Add New Record' : 'Edit Record'}
         </h2>
@@ -1008,12 +1013,12 @@ const EditRecordModal = ({ record, onClose, onSave, categories }) => {
            {/* Date & Amount */}
            <div className="grid grid-cols-2 gap-4">
              <div>
-               <label className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1 block">Date</label>
-               <input type="date" value={date} onChange={e => setDate(e.target.value)} required className="w-full bg-gray-800 rounded-xl border border-gray-700 px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-emerald-500" />
+               <label className="text-xs font-medium text-[#94A3B8] mb-1 block">Date</label>
+               <input type="date" value={date} onChange={e => setDate(e.target.value)} required className="w-full bg-[#0B0F19] rounded-xl border border-white/[0.08] px-3 py-2 text-sm text-[#F8FAFC] tabular-nums focus:outline-none focus:border-[#3B82F6]" />
              </div>
              <div>
-               <label className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1 block">Amount (LKR)</label>
-               <input type="number" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} required placeholder="0.00" className="w-full bg-gray-800 rounded-xl border border-gray-700 px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-emerald-500" />
+               <label className="text-xs font-medium text-[#94A3B8] mb-1 block">Amount (LKR)</label>
+               <input type="number" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} required placeholder="0.00" className="w-full bg-[#0B0F19] rounded-xl border border-white/[0.08] px-3 py-2 text-sm text-[#F8FAFC] tabular-nums focus:outline-none focus:border-[#3B82F6]" />
              </div>
            </div>
            
@@ -1022,40 +1027,53 @@ const EditRecordModal = ({ record, onClose, onSave, categories }) => {
              <>
                <div className="grid grid-cols-2 gap-4">
                  <div>
-                   <label className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1 block">Type</label>
-                   <select value={type} onChange={e => setType(e.target.value)} className="w-full bg-gray-800 rounded-xl border border-gray-700 px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-emerald-500">
-                     <option value="Expense">Expense</option>
-                     <option value="Income">Income</option>
-                   </select>
+                   <label className="text-xs font-medium text-[#94A3B8] mb-1 block">Type</label>
+                   <SelectDropdown
+                     value={type}
+                     onChange={setType}
+                     triggerClassName="bg-[#0B0F19]"
+                     options={['Expense', 'Income']}
+                   />
                  </div>
                  <div>
-                   <label className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1 block">Category</label>
-                   <select value={category} onChange={e => { setCategory(e.target.value); setSubcategory(''); }} className="w-full bg-gray-800 rounded-xl border border-gray-700 px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-emerald-500">
-                     <option value="">Select...</option>
-                     {categories?.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
-                   </select>
+                   <label className="text-xs font-medium text-[#94A3B8] mb-1 block">Category</label>
+                   <SelectDropdown
+                     value={category}
+                     onChange={(val) => { setCategory(val); setSubcategory(''); }}
+                     triggerClassName="bg-[#0B0F19]"
+                     placeholder="Select..."
+                     options={categories?.map((c) => ({ value: c.name, label: c.name })) || []}
+                   />
                  </div>
                </div>
                {category && (
                  <div>
-                   <label className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1 block">Subcategory / Label</label>
-                   <select value={subcategory} onChange={e => setSubcategory(e.target.value)} className="w-full bg-gray-800 rounded-xl border border-gray-700 px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-emerald-500">
-                     <option value="">None</option>
-                     {categories?.find(c => c.name === category)?.subcategories?.map(sub => <option key={sub} value={sub}>{sub}</option>)}
-                   </select>
+                   <label className="text-xs font-medium text-[#94A3B8] mb-1 block">Subcategory / Label</label>
+                   <SelectDropdown
+                     value={subcategory}
+                     onChange={setSubcategory}
+                     triggerClassName="bg-[#0B0F19]"
+                     placeholder="None"
+                     options={[
+                       { value: '', label: 'None' },
+                       ...(categories?.find((c) => c.name === category)?.subcategories?.map((sub) => ({ value: sub, label: sub })) || []),
+                     ]}
+                   />
                  </div>
                )}
              </>
            )}
 
-           {/* Savings specific */}
+           {/* Wallet / Savings specific */}
            {!isNew && record.source === 'saving' && (
              <div>
-               <label className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1 block">Type</label>
-               <select value={type} onChange={e => setType(e.target.value)} className="w-full bg-gray-800 rounded-xl border border-gray-700 px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-emerald-500">
-                 <option value="Deposit">Deposit</option>
-                 <option value="Withdrawal">Withdrawal</option>
-               </select>
+               <label className="text-xs font-medium text-[#94A3B8] mb-1 block">Type</label>
+               <SelectDropdown
+                 value={type}
+                 onChange={setType}
+                 triggerClassName="bg-[#0B0F19]"
+                 options={['Deposit', 'Withdrawal']}
+               />
              </div>
            )}
            
@@ -1063,16 +1081,17 @@ const EditRecordModal = ({ record, onClose, onSave, categories }) => {
            {!isNew && record.source === 'lent' && (
              <div className="grid grid-cols-2 gap-4">
                <div>
-                 <label className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1 block">Type</label>
-                 <select value={type} onChange={e => setType(e.target.value)} className="w-full bg-gray-800 rounded-xl border border-gray-700 px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-emerald-500">
-                   <option value="Family">Family</option>
-                   <option value="Friend">Friend</option>
-                   <option value="Other">Other</option>
-                 </select>
+                 <label className="text-xs font-medium text-[#94A3B8] mb-1 block">Type</label>
+                 <SelectDropdown
+                   value={type}
+                   onChange={setType}
+                   triggerClassName="bg-[#0B0F19]"
+                   options={['Family', 'Friend', 'Other']}
+                 />
                </div>
                <div>
-                 <label className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1 block">Name</label>
-                 <input type="text" value={name} onChange={e => setName(e.target.value)} required className="w-full bg-gray-800 rounded-xl border border-gray-700 px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-emerald-500" />
+                 <label className="text-xs font-medium text-[#94A3B8] mb-1 block">Name</label>
+                 <input type="text" value={name} onChange={e => setName(e.target.value)} required className="w-full bg-[#0B0F19] rounded-xl border border-white/[0.08] px-3 py-2 text-sm text-[#F8FAFC] focus:outline-none focus:border-[#3B82F6]" />
                </div>
              </div>
            )}
@@ -1080,12 +1099,12 @@ const EditRecordModal = ({ record, onClose, onSave, categories }) => {
            {/* Description for all except lent_payment */}
            {(isNew || record.source !== 'lent_payment') && (
              <div>
-               <label className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1 block">Description</label>
-               <input type="text" value={description} onChange={e => setDescription(e.target.value)} placeholder="Description or note" className="w-full bg-gray-800 rounded-xl border border-gray-700 px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-emerald-500" />
+               <label className="text-xs font-medium text-[#94A3B8] mb-1 block">Description</label>
+               <input type="text" value={description} onChange={e => setDescription(e.target.value)} placeholder="Description or note" className="w-full bg-[#0B0F19] rounded-xl border border-white/[0.08] px-3 py-2 text-sm text-[#F8FAFC] focus:outline-none focus:border-[#3B82F6]" />
              </div>
            )}
 
-           <button type="submit" className="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 px-4 rounded-xl transition-colors mt-4 shadow-lg shadow-emerald-500/20 cursor-pointer">
+           <button type="submit" className="w-full h-10 bg-[#3B82F6] hover:bg-[#2563EB] text-white font-medium text-sm rounded-xl transition-colors mt-2 cursor-pointer">
              {isNew ? 'Create Record' : 'Save Changes'}
            </button>
         </form>

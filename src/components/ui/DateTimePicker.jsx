@@ -218,18 +218,18 @@ const DateTimePicker = ({
       {/* Input Field Trigger */}
       <div 
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full h-[48px] bg-gray-900/80 rounded-2xl border border-gray-700/80 hover:border-blue-500 hover:ring-1 hover:ring-blue-500 transition-all overflow-hidden shadow-inner cursor-pointer flex flex-row items-center justify-between px-4 gap-2"
+        className="w-full h-[48px] bg-[#161B26] rounded-2xl border border-white/[0.08] hover:border-blue-500 hover:ring-1 hover:ring-blue-500 transition-all overflow-hidden cursor-pointer flex flex-row items-center justify-between px-4 gap-2"
       >
         <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
           <CalendarIcon className="w-4 h-4 sm:w-5 sm:h-5 text-blue-500 shrink-0" />
-          <span className={`text-xs sm:text-sm font-medium whitespace-nowrap overflow-hidden text-ellipsis ${selectedDateObj ? 'text-gray-100' : 'text-gray-500'}`}>
+          <span className={`text-xs sm:text-sm font-medium whitespace-nowrap overflow-hidden text-ellipsis ${selectedDateObj ? 'text-[#F8FAFC]' : 'text-[#64748B]'}`}>
             {selectedDateObj ? selectedDateObj.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : placeholder}
           </span>
         </div>
         {!hideTime && (
-          <div className="flex items-center gap-1.5 sm:gap-2 border-l border-gray-700 pl-3 sm:pl-4 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 border-l border-white/[0.08] pl-3 sm:pl-4 shrink-0">
             <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-purple-400 shrink-0" />
-            <span className="text-xs sm:text-sm font-medium text-gray-100">{time || "12:00"}</span>
+            <span className="text-xs sm:text-sm font-medium text-[#F8FAFC]">{time || "12:00"}</span>
           </div>
         )}
       </div>
@@ -262,10 +262,10 @@ const DateTimePicker = ({
                   isMobile 
                     ? 'fixed inset-x-4 top-[10%] max-h-[85vh]' 
                     : 'w-max min-w-[320px]'
-                } bg-[#131926] border border-gray-700/90 rounded-2xl shadow-[0_25px_70px_rgba(0,0,0,0.9),0_0_0_1px_rgba(255,255,255,0.08)] overflow-y-auto overflow-x-hidden custom-scrollbar flex flex-col`}
+                } bg-[#111622] border border-white/[0.1] rounded-2xl shadow-xl shadow-black/60 overflow-y-auto overflow-x-hidden custom-scrollbar flex flex-col`}
               >
                 {/* Top Row: Quick Selects */}
-                <div className="w-full flex justify-between p-3 gap-2 bg-gray-900/80 border-b border-gray-800">
+                <div className="w-full flex justify-between p-3 gap-2 bg-[#161B26] border-b border-white/[0.06]">
                   {quickActions.map((action, idx) => {
                     const now = new Date();
                     now.setDate(now.getDate() + action.getOffset(now));
@@ -276,9 +276,9 @@ const DateTimePicker = ({
                         key={idx}
                         type="button"
                         onClick={() => handleQuickSelect(action.getOffset)}
-                        className="flex-1 flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-gray-800/60 border border-gray-700/60 hover:bg-gray-700 hover:border-gray-500 transition-all group"
+                        className="flex-1 flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-[#161B26] border border-white/[0.08] hover:bg-white/[0.08] hover:border-white/[0.16] transition-colors group"
                       >
-                        <span className="text-xs font-bold text-gray-200 group-hover:text-white transition-colors">{action.label}</span>
+                        <span className="text-xs font-bold text-[#E2E8F0] group-hover:text-white transition-colors">{action.label}</span>
                         <span className="text-[10px] font-medium text-blue-400">{targetInfo}</span>
                       </button>
                     );
@@ -286,7 +286,7 @@ const DateTimePicker = ({
                 </div>
 
                 {!showCalendar && (
-                  <div className="p-4 bg-gray-950/40">
+                  <div className="p-4 bg-[#0B0F19]">
                     <button
                       type="button"
                       onClick={() => setShowCalendar(true)}
@@ -300,11 +300,11 @@ const DateTimePicker = ({
 
                 {/* Bottom: Calendar & Time */}
                 {showCalendar && (
-                  <div className="p-4 flex flex-col w-full bg-gray-950/60">
+                  <div className="p-4 flex flex-col w-full bg-[#0B0F19]">
                     
                     {/* Calendar Header */}
                     <div className="flex items-center justify-between mb-3 px-1">
-                      <div className="font-bold text-gray-100 text-sm tracking-wide">
+                      <div className="font-bold text-[#F8FAFC] text-sm tracking-wide">
                         {currentMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
                       </div>
                       <div className="flex items-center gap-3">
@@ -313,14 +313,14 @@ const DateTimePicker = ({
                             Clear
                           </button>
                         )}
-                        <button type="button" onClick={handleGoToToday} className="text-xs font-medium text-gray-400 hover:text-gray-200 transition-colors cursor-pointer">
+                        <button type="button" onClick={handleGoToToday} className="text-xs font-medium text-[#94A3B8] hover:text-[#E2E8F0] transition-colors cursor-pointer">
                           Today
                         </button>
-                        <div className="flex items-center gap-1 border border-gray-700/50 rounded-lg p-0.5">
-                          <button type="button" onClick={handlePrevMonth} className="p-1 hover:bg-gray-800 rounded-md transition-colors text-gray-400 hover:text-gray-200">
+                        <div className="flex items-center gap-1 border border-white/[0.08] rounded-lg p-0.5">
+                          <button type="button" onClick={handlePrevMonth} className="p-1 hover:bg-white/[0.05] rounded-md transition-colors text-[#94A3B8] hover:text-[#E2E8F0]">
                             <ChevronUp className="w-4 h-4" />
                           </button>
-                          <button type="button" onClick={handleNextMonth} className="p-1 hover:bg-gray-800 rounded-md transition-colors text-gray-400 hover:text-gray-200">
+                          <button type="button" onClick={handleNextMonth} className="p-1 hover:bg-white/[0.05] rounded-md transition-colors text-[#94A3B8] hover:text-[#E2E8F0]">
                             <ChevronDown className="w-4 h-4" />
                           </button>
                         </div>
@@ -330,7 +330,7 @@ const DateTimePicker = ({
                     {/* Days of Week Header */}
                     <div className="grid grid-cols-7 gap-1 text-center mb-1">
                       {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map(d => (
-                        <div key={d} className="text-[10px] font-bold text-gray-500 py-1">{d}</div>
+                        <div key={d} className="text-[10px] font-bold text-[#64748B] py-1">{d}</div>
                       ))}
                     </div>
                     
@@ -350,9 +350,9 @@ const DateTimePicker = ({
                             onClick={() => handleDateSelect(day)}
                             className={`p-1 sm:p-1.5 w-full aspect-square flex items-center justify-center rounded-xl text-xs font-bold transition-all relative
                               ${selected 
-                                ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/30' 
-                                : 'text-gray-300 hover:bg-gray-800 hover:text-white hover:scale-105'}
-                              ${!selected && isToday ? 'text-blue-400 font-black ring-1 ring-blue-500/40' : ''}
+                                ? 'bg-[#3B82F6] text-white' 
+                                : 'text-[#CBD5E1] hover:bg-white/[0.05] hover:text-white hover:scale-105'}
+                              ${!selected && isToday ? 'text-blue-400 font-semibold ring-1 ring-blue-500/40' : ''}
                             `}
                           >
                             {day}
@@ -366,15 +366,15 @@ const DateTimePicker = ({
 
                     {/* Time Picker */}
                     {!hideTime && (
-                      <div className="mt-4 pt-3 border-t border-gray-800 flex items-center justify-between px-1">
-                        <div className="flex items-center gap-2 text-gray-400 text-xs font-semibold tracking-wide">
+                      <div className="mt-4 pt-3 border-t border-white/[0.06] flex items-center justify-between px-1">
+                        <div className="flex items-center gap-2 text-[#94A3B8] text-xs font-semibold tracking-wide">
                           <Clock className="w-3.5 h-3.5 text-purple-400" /> Time
                         </div>
                         <input 
                           type="time" 
                           value={time}
                           onChange={(e) => setTime(e.target.value)}
-                          className="bg-gray-900 border border-gray-700 rounded-xl px-3 py-1.5 text-xs font-medium text-gray-100 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 [color-scheme:dark] transition-all cursor-pointer"
+                          className="bg-[#111622] border border-white/[0.08] rounded-xl px-3 py-1.5 text-xs font-medium text-[#F8FAFC] focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 [color-scheme:dark] transition-all cursor-pointer"
                         />
                       </div>
                     )}

@@ -51,59 +51,58 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-950 flex flex-col items-center justify-center p-4 relative overflow-hidden">
+    <div className="min-h-screen bg-[#0B0F19] flex flex-col items-center justify-center p-4 relative overflow-hidden">
       {/* Background ambient glows */}
-      <div className="absolute top-[-20%] left-[-10%] w-[50vw] h-[50vw] bg-blue-600/20 rounded-full blur-[120px] opacity-60 animate-pulse" style={{ animationDuration: '8s' }}></div>
-      <div className="absolute bottom-[-20%] right-[-10%] w-[50vw] h-[50vw] bg-emerald-600/20 rounded-full blur-[120px] opacity-60"></div>
-      <div className="absolute top-[30%] left-[40%] w-[30vw] h-[30vw] bg-purple-600/20 rounded-full blur-[120px] opacity-40"></div>
       
-      <div className="z-10 w-full max-w-md bg-gray-900/40 backdrop-blur-2xl p-8 sm:p-10 rounded-[2.5rem] border border-gray-700/50 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.7)] relative group transition-all duration-700 hover:border-gray-600/60">
-        <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent rounded-[2.5rem] opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none"></div>
+      <div className="z-10 w-full max-w-md bg-[#111622] p-8 sm:p-10 rounded-2xl border border-white/[0.08] relative">
         
-        <div className="flex justify-center mb-8 relative">
-          <div className="absolute inset-0 bg-blue-500/20 blur-2xl rounded-full scale-150"></div>
-          <img src={`${import.meta.env.BASE_URL}pwa-192x192.png`} alt="Expense Tracker Logo" className="w-24 h-24 rounded-3xl shadow-2xl shadow-blue-500/30 object-cover relative z-10 border border-gray-700/50 bg-gray-900" />
+        <div className="flex justify-center mb-6">
+          <img
+            src={`${import.meta.env.BASE_URL}logo.png`}
+            alt="Expense Tracker Logo"
+            className="w-20 h-20 rounded-2xl object-cover border border-white/[0.1] bg-[#0B0F19]"
+          />
         </div>
 
-        <div className="text-center mb-6 relative z-10">
-          <h2 className="text-xl font-black text-white tracking-wide">
-            {isSignUp ? 'CREATE SUPABASE ACCOUNT' : 'EXPENSE TRACKER LOGIN'}
+        <div className="text-center mb-6">
+          <h2 className="text-xl font-semibold text-[#F8FAFC] tracking-tight">
+            {isSignUp ? 'Create Account' : 'Expense Tracker'}
           </h2>
-          <p className="text-xs text-gray-400 mt-1">
+          <p className="text-xs text-[#94A3B8] mt-1">
             {isSignUp ? 'Set your admin email and password' : 'Sign in to access your dashboard'}
           </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5 relative z-10">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-widest text-gray-400 mb-2 ml-1">Email Address</label>
+            <label className="block text-xs font-bold uppercase tracking-widest text-[#94A3B8] mb-2 ml-1">Email Address</label>
             <div className="relative group/input">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none transition-colors group-focus-within/input:text-blue-400">
-                <Mail className="h-5 w-5 text-gray-500 group-focus-within/input:text-blue-400 transition-colors" />
+                <Mail className="h-5 w-5 text-[#64748B] group-focus-within/input:text-blue-400 transition-colors" />
               </div>
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="block w-full pl-12 pr-4 py-3.5 bg-gray-900/50 border border-gray-700/80 rounded-2xl text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all shadow-inner text-sm"
+                className="block w-full pl-12 pr-4 py-3.5 bg-[#161B26] border border-white/[0.08] rounded-2xl text-white placeholder-[#64748B] focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all text-sm"
                 placeholder="admin@desh.lk"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-widest text-gray-400 mb-2 ml-1">Password</label>
+            <label className="block text-xs font-bold uppercase tracking-widest text-[#94A3B8] mb-2 ml-1">Password</label>
             <div className="relative group/input">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none transition-colors group-focus-within/input:text-blue-400">
-                <Lock className="h-5 w-5 text-gray-500 group-focus-within/input:text-blue-400 transition-colors" />
+                <Lock className="h-5 w-5 text-[#64748B] group-focus-within/input:text-blue-400 transition-colors" />
               </div>
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="block w-full pl-12 pr-4 py-3.5 bg-gray-900/50 border border-gray-700/80 rounded-2xl text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all shadow-inner text-sm"
+                className="block w-full pl-12 pr-4 py-3.5 bg-[#161B26] border border-white/[0.08] rounded-2xl text-white placeholder-[#64748B] focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all text-sm"
                 placeholder="••••••••"
               />
             </div>
@@ -112,10 +111,10 @@ const Login = () => {
           <button
             type="submit"
             disabled={isLoading}
-            className={`w-full py-4 rounded-2xl font-black text-sm tracking-wider uppercase text-white transition-all duration-300 shadow-lg flex items-center justify-center gap-2 group/btn ${
+            className={`w-full h-11 rounded-xl font-medium text-sm text-white transition-colors flex items-center justify-center gap-2 cursor-pointer ${
               isLoading
-                ? 'bg-gray-800 text-gray-500 cursor-not-allowed border border-gray-700'
-                : 'bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:shadow-blue-500/25 active:scale-[0.98]'
+                ? 'bg-[#161B26] text-[#64748B] cursor-not-allowed border border-white/[0.08]'
+                : 'bg-[#3B82F6] hover:bg-[#2563EB]'
             }`}
           >
             {isLoading ? (
@@ -130,11 +129,11 @@ const Login = () => {
           </button>
         </form>
 
-        <div className="mt-6 pt-5 border-t border-gray-800 text-center relative z-10">
+        <div className="mt-6 pt-5 border-t border-white/[0.06] text-center relative z-10">
           <button
             type="button"
             onClick={() => setIsSignUp(!isSignUp)}
-            className="text-xs font-bold text-gray-400 hover:text-blue-400 transition-colors"
+            className="text-xs font-bold text-[#94A3B8] hover:text-blue-400 transition-colors"
           >
             {isSignUp 
               ? 'Already have an account? Sign In' 

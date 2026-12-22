@@ -91,17 +91,16 @@ export default function ExpenseBreakdownComparison({ formatCompact, formatLKR })
   });
 
   return (
-    <div className="bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#030611] p-5 sm:p-7 rounded-[2rem] border border-gray-800/80 shadow-2xl mt-6 flex flex-col relative overflow-hidden group">
-      <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-500/5 rounded-full blur-[120px] pointer-events-none"></div>
+    <div className="bg-[#111622] p-5 sm:p-6 rounded-2xl border border-white/[0.06] h-full flex flex-col">
       <div className="flex justify-between items-center w-full mb-6 relative z-10">
         <div>
           <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest block mb-0.5">Category Variance</span>
-          <h3 className="text-base sm:text-lg font-black text-white tracking-tight flex items-center gap-2">
+          <h3 className="text-base sm:text-lg font-semibold text-white tracking-tight flex items-center gap-2">
             <PieChartIcon className="w-4 h-4 text-emerald-400" /> Expense Breakdown Comparison
           </h3>
         </div>
-        <div className="flex gap-4 text-[10px] font-black uppercase tracking-wider bg-gray-950/80 px-3 py-1.5 rounded-xl border border-gray-800/80">
-          <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50"></div>This Month</div>
+        <div className="flex gap-4 text-[10px] font-semibold uppercase tracking-wider bg-[#0B0F19] px-3 py-1.5 rounded-xl border border-white/[0.06]">
+          <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-full bg-emerald-500"></div>This Month</div>
           <div className="flex items-center gap-1.5"><div className="w-2.5 h-2.5 rounded-full bg-slate-500"></div>Last Month</div>
         </div>
       </div>
@@ -116,14 +115,14 @@ export default function ExpenseBreakdownComparison({ formatCompact, formatLKR })
             <Tooltip cursor={{fill: '#1f2937', opacity: 0.4}} content={({ active, payload, label }) => {
               if (active && payload && payload.length) {
                 return (
-                  <div className="bg-gray-900/90 border border-gray-700 p-3 rounded-lg shadow-xl z-50">
-                    <p className="text-gray-300 text-xs font-bold uppercase mb-2">{label}</p>
+                  <div className="bg-[#161B26] border border-white/[0.08] p-3 rounded-lg z-50">
+                    <p className="text-[#CBD5E1] text-xs font-bold uppercase mb-2">{label}</p>
                     {payload.map((entry, index) => {
                       const name = entry.name.replace('_thisMonth', '');
                       return (
                         <div key={index} className="flex items-center gap-2 text-[11px] font-bold mb-1">
                           <div className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }}></div>
-                          <span className="text-gray-300">{name}: <span className="text-white">Rs. {formatLKR(entry.value)}</span></span>
+                          <span className="text-[#CBD5E1]">{name}: <span className="text-white">Rs. {formatLKR(entry.value)}</span></span>
                         </div>
                       );
                     })}
@@ -148,7 +147,7 @@ export default function ExpenseBreakdownComparison({ formatCompact, formatLKR })
       </div>
 
       {/* Table Header */}
-      <div className="grid grid-cols-12 gap-4 text-[10px] font-bold text-gray-500 uppercase tracking-wider pb-3 border-b border-gray-800">
+      <div className="grid grid-cols-12 gap-4 text-[10px] font-bold text-[#64748B] uppercase tracking-wider pb-3 border-b border-white/[0.06]">
         <div className="col-span-6 pl-2">Category</div>
         <div className="col-span-2 text-right">This Month</div>
         <div className="col-span-2 text-right">Last Month</div>
@@ -167,37 +166,37 @@ export default function ExpenseBreakdownComparison({ formatCompact, formatLKR })
           return (
             <div key={group.category} className="flex flex-col">
               <div 
-                className="grid grid-cols-12 gap-4 py-3 items-center border-b border-gray-800/50 hover:bg-gray-800/20 cursor-pointer transition-colors"
+                className="grid grid-cols-12 gap-4 py-3 items-center border-b border-white/[0.06] hover:bg-[#161B26]/60 cursor-pointer transition-colors"
                 onClick={() => toggleCategory(group.category)}
               >
-                <div className="col-span-6 flex items-center gap-2 text-xs font-bold text-gray-200">
+                <div className="col-span-6 flex items-center gap-2 text-xs font-bold text-[#E2E8F0]">
                   {group.subcategories.length > 0 ? (
-                    <span className="text-gray-500 text-lg leading-none w-4 text-center">{isExpanded ? '˅' : '›'}</span>
+                    <span className="text-[#64748B] text-lg leading-none w-4 text-center">{isExpanded ? '˅' : '›'}</span>
                   ) : <span className="w-4"></span>}
                   {group.category}
                 </div>
                 <div className="col-span-2 text-right text-xs font-bold text-emerald-400">Rs {formatCompact(group.thisMonth)}</div>
-                <div className="col-span-2 text-right text-xs font-bold text-gray-400">Rs {formatCompact(group.lastMonth)}</div>
-                <div className={`col-span-2 text-right text-xs font-bold ${growth > 0 ? 'text-rose-400' : growth < 0 ? 'text-emerald-400' : 'text-gray-500'}`}>
+                <div className="col-span-2 text-right text-xs font-bold text-[#94A3B8]">Rs {formatCompact(group.lastMonth)}</div>
+                <div className={`col-span-2 text-right text-xs font-bold ${growth > 0 ? 'text-rose-400' : growth < 0 ? 'text-emerald-400' : 'text-[#64748B]'}`}>
                   {growth > 0 ? '+' : ''}{growth.toFixed(1)}%
                 </div>
               </div>
               
               {isExpanded && group.subcategories.length > 0 && (
-                <div className="flex flex-col bg-gray-900/40 rounded-b-lg border-x border-b border-gray-800/50 p-2 mb-1">
+                <div className="flex flex-col bg-[#161B26] rounded-b-lg border-x border-b border-white/[0.06] p-2 mb-1">
                   {group.subcategories.map(sub => {
                     const subGrowth = sub.lastMonth === 0 
                       ? (sub.thisMonth > 0 ? 100 : 0)
                       : ((sub.thisMonth - sub.lastMonth) / sub.lastMonth) * 100;
                     return (
                       <div key={sub.subcategory} className="grid grid-cols-12 gap-4 py-2 items-center text-[11px]">
-                        <div className="col-span-6 pl-8 flex items-center gap-2 text-gray-400 font-medium">
+                        <div className="col-span-6 pl-8 flex items-center gap-2 text-[#94A3B8] font-medium">
                           <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: subcatColorMap[sub.subcategory] }}></div>
                           {sub.subcategory}
                         </div>
                         <div className="col-span-2 text-right text-emerald-400/80">Rs {formatCompact(sub.thisMonth)}</div>
-                        <div className="col-span-2 text-right text-gray-500">Rs {formatCompact(sub.lastMonth)}</div>
-                        <div className={`col-span-2 text-right ${subGrowth > 0 ? 'text-rose-400/80' : subGrowth < 0 ? 'text-emerald-400/80' : 'text-gray-600'}`}>
+                        <div className="col-span-2 text-right text-[#64748B]">Rs {formatCompact(sub.lastMonth)}</div>
+                        <div className={`col-span-2 text-right tabular-nums ${subGrowth > 0 ? 'text-rose-400/80' : subGrowth < 0 ? 'text-emerald-400/80' : 'text-[#64748B]'}`}>
                           {subGrowth > 0 ? '+' : ''}{subGrowth.toFixed(1)}%
                         </div>
                       </div>

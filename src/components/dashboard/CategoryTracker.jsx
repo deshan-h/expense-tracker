@@ -31,9 +31,8 @@ export default function CategoryTracker({ formatLKR }) {
       whileInView={{ opacity: 1, y: 0 }} 
       viewport={{ once: true, amount: 0.1 }} 
       transition={{ duration: 0.5, delay: 0.2 }} 
-      className="lg:col-span-4 bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#030611] p-5 sm:p-6 rounded-[2rem] border border-gray-800/80 shadow-2xl relative overflow-hidden flex flex-col justify-start group"
+      className="lg:col-span-4 bg-[#111622] p-5 sm:p-6 rounded-2xl border border-white/[0.06]  relative overflow-hidden flex flex-col justify-start group"
     >
-      <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/10 rounded-full blur-[100px] pointer-events-none"></div>
 
       {/* Header */}
       <div className="flex justify-between items-center w-full mb-4 relative z-10">
@@ -79,10 +78,10 @@ export default function CategoryTracker({ formatLKR }) {
             <div 
               className={`h-full rounded-full transition-all duration-1000 ${
                 overallPercentage >= 100 
-                  ? 'bg-gradient-to-r from-rose-500 to-red-600 shadow-[0_0_10px_rgba(244,63,94,0.7)]' 
+                  ? 'bg-gradient-to-r from-rose-500 to-red-600 ' 
                   : overallPercentage >= 80 
-                  ? 'bg-gradient-to-r from-amber-500 to-orange-500 shadow-[0_0_10px_rgba(245,158,11,0.6)]' 
-                  : 'bg-gradient-to-r from-cyan-400 via-sky-500 to-blue-500 shadow-[0_0_10px_rgba(6,182,212,0.6)]'
+                  ? 'bg-gradient-to-r from-amber-500 to-orange-500 ' 
+                  : 'bg-gradient-to-r from-cyan-400 via-sky-500 to-blue-500 '
               }`}
               style={{ width: `${overallPercentage}%` }}
             ></div>
@@ -93,7 +92,7 @@ export default function CategoryTracker({ formatLKR }) {
       {/* List of Categories */}
       <div className="w-full flex flex-col gap-2.5 overflow-y-auto max-h-[360px] pr-1.5 hide-scrollbar relative z-10">
         {categoriesWithLimits.length === 0 ? (
-          <div className="text-gray-500 text-xs text-center py-10 bg-gray-950/30 rounded-2xl border border-dashed border-gray-800">
+          <div className="text-gray-500 text-xs text-center py-10 bg-gray-950/30 rounded-2xl border border-dashed border-white/[0.06]">
             <Target className="w-8 h-8 text-gray-700 mx-auto mb-2" />
             <p className="font-semibold text-gray-400">No category limits set.</p>
             <p className="text-[10px] text-gray-600 mt-0.5">Set monthly targets in Settings to track your limits.</p>
@@ -108,16 +107,16 @@ export default function CategoryTracker({ formatLKR }) {
             const isNearLimit = !isOver && percent >= 80;
 
             let statusColor = 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
-            let barColor = 'from-emerald-500 to-teal-400 shadow-[0_0_8px_rgba(16,185,129,0.4)]';
+            let barColor = 'from-emerald-500 to-teal-400 ';
             let statusLabel = 'On Track';
 
             if (isOver) {
               statusColor = 'text-rose-400 bg-rose-500/15 border-rose-500/30';
-              barColor = 'from-rose-500 to-pink-600 shadow-[0_0_8px_rgba(244,63,94,0.5)]';
+              barColor = 'from-rose-500 to-pink-600 ';
               statusLabel = `+Rs. ${(spent - target).toLocaleString('en-US')} Over`;
             } else if (isNearLimit) {
               statusColor = 'text-amber-400 bg-amber-500/15 border-amber-500/30';
-              barColor = 'from-amber-500 to-orange-500 shadow-[0_0_8px_rgba(245,158,11,0.4)]';
+              barColor = 'from-amber-500 to-orange-500 ';
               statusLabel = 'Near Limit';
             }
 
@@ -125,7 +124,7 @@ export default function CategoryTracker({ formatLKR }) {
               <div 
                 key={cat.id} 
                 className={`bg-gray-950/50 hover:bg-gray-900/60 p-3 rounded-xl border transition-all duration-200 ${
-                  isOver ? 'border-rose-500/30' : 'border-gray-800/80 hover:border-gray-700/80'
+                  isOver ? 'border-rose-500/30' : 'border-white/[0.06] hover:border-white/[0.08]'
                 }`}
               >
                 <div className="flex justify-between items-center mb-1.5">
@@ -140,7 +139,7 @@ export default function CategoryTracker({ formatLKR }) {
                 </div>
 
                 {/* Progress Track */}
-                <div className="w-full h-1.5 bg-gray-900 rounded-full overflow-hidden border border-gray-800 my-1.5">
+                <div className="w-full h-1.5 bg-gray-900 rounded-full overflow-hidden border border-white/[0.06] my-1.5">
                   <div 
                     className={`h-full bg-gradient-to-r ${barColor} rounded-full transition-all duration-1000`}
                     style={{ width: `${percent}%` }}

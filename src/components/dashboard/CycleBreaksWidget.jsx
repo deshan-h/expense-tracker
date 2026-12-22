@@ -78,18 +78,17 @@ export default function CycleBreaksWidget({ templates = [], formatLKR }) {
       whileInView={{ opacity: 1, y: 0 }} 
       viewport={{ once: true, amount: 0.1 }} 
       transition={{ duration: 0.5 }} 
-      className="bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#030611] p-5 sm:p-7 rounded-[2rem] border border-gray-800/80 shadow-2xl relative overflow-hidden flex flex-col justify-start group"
+      className="bg-[#111622] p-5 sm:p-7 rounded-2xl border border-white/[0.06]  relative overflow-hidden flex flex-col justify-start group"
     >
       {/* Background ambient lighting */}
       <div className={`absolute top-0 right-0 w-96 h-96 rounded-full blur-[120px] pointer-events-none transition-all duration-700 ${
         totalBreaks > 0 ? 'bg-rose-500/10' : 'bg-amber-500/10'
       }`}></div>
-      <div className="absolute bottom-0 left-0 w-80 h-80 bg-purple-500/5 rounded-full blur-[100px] pointer-events-none"></div>
 
       {/* Header Row */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 w-full mb-6 relative z-10">
         <div className="flex items-center gap-3">
-          <div className={`w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 shadow-inner transition-colors ${
+          <div className={`w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0  transition-colors ${
             totalBreaks > 0 
               ? 'bg-rose-500/15 border-rose-500/30 text-rose-400' 
               : 'bg-amber-500/15 border-amber-500/30 text-amber-400'
@@ -112,7 +111,7 @@ export default function CycleBreaksWidget({ templates = [], formatLKR }) {
         </div>
 
         {/* View Switcher Pills */}
-        <div className="flex items-center bg-gray-950/80 p-1 rounded-xl border border-gray-800/80 self-start sm:self-auto">
+        <div className="flex items-center bg-gray-950/80 p-1 rounded-xl border border-white/[0.06] self-start sm:self-auto">
           <button
             onClick={() => setFilter('all')}
             className={`px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all ${
@@ -162,8 +161,7 @@ export default function CycleBreaksWidget({ templates = [], formatLKR }) {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6 relative z-10">
         
         {/* Metric 1: Best Streak */}
-        <div className="bg-gradient-to-br from-gray-900/90 to-gray-950/90 border border-gray-800/80 hover:border-amber-500/30 rounded-2xl p-4 flex flex-col justify-between shadow-xl relative overflow-hidden transition-all group/tile">
-          <div className="absolute top-0 right-0 w-16 h-16 bg-amber-500/10 rounded-full blur-xl pointer-events-none"></div>
+        <div className="bg-gradient-to-br from-gray-900/90 to-gray-950/90 border border-white/[0.06] hover:border-amber-500/30 rounded-2xl p-4 flex flex-col justify-between  relative overflow-hidden transition-all group/tile">
           <div className="flex items-center justify-between mb-1">
             <span className="text-[10px] uppercase font-bold tracking-widest text-gray-400 flex items-center gap-1.5">
               <Flame className="w-3.5 h-3.5 text-amber-400" /> Best Streak
@@ -182,8 +180,7 @@ export default function CycleBreaksWidget({ templates = [], formatLKR }) {
         </div>
 
         {/* Metric 2: Goals Achieved */}
-        <div className="bg-gradient-to-br from-gray-900/90 to-gray-950/90 border border-gray-800/80 hover:border-emerald-500/30 rounded-2xl p-4 flex flex-col justify-between shadow-xl relative overflow-hidden transition-all group/tile">
-          <div className="absolute top-0 right-0 w-16 h-16 bg-emerald-500/10 rounded-full blur-xl pointer-events-none"></div>
+        <div className="bg-gradient-to-br from-gray-900/90 to-gray-950/90 border border-white/[0.06] hover:border-emerald-500/30 rounded-2xl p-4 flex flex-col justify-between  relative overflow-hidden transition-all group/tile">
           <div className="flex items-center justify-between mb-1">
             <span className="text-[10px] uppercase font-bold tracking-widest text-gray-400 flex items-center gap-1.5">
               <Award className="w-3.5 h-3.5 text-emerald-400" /> Goals Hit
@@ -202,8 +199,7 @@ export default function CycleBreaksWidget({ templates = [], formatLKR }) {
         </div>
 
         {/* Metric 3: Early Breaks */}
-        <div className="bg-gradient-to-br from-gray-900/90 to-gray-950/90 border border-gray-800/80 hover:border-rose-500/30 rounded-2xl p-4 flex flex-col justify-between shadow-xl relative overflow-hidden transition-all group/tile">
-          <div className="absolute top-0 right-0 w-16 h-16 bg-rose-500/10 rounded-full blur-xl pointer-events-none"></div>
+        <div className="bg-gradient-to-br from-gray-900/90 to-gray-950/90 border border-white/[0.06] hover:border-rose-500/30 rounded-2xl p-4 flex flex-col justify-between  relative overflow-hidden transition-all group/tile">
           <div className="flex items-center justify-between mb-1">
             <span className="text-[10px] uppercase font-bold tracking-widest text-gray-400 flex items-center gap-1.5">
               <HeartCrack className="w-3.5 h-3.5 text-rose-400" /> Early Breaks
@@ -228,8 +224,7 @@ export default function CycleBreaksWidget({ templates = [], formatLKR }) {
         </div>
 
         {/* Metric 4: Adherence Score */}
-        <div className="bg-gradient-to-br from-gray-900/90 to-gray-950/90 border border-gray-800/80 hover:border-purple-500/30 rounded-2xl p-4 flex flex-col justify-between shadow-xl relative overflow-hidden transition-all group/tile">
-          <div className="absolute top-0 right-0 w-16 h-16 bg-purple-500/10 rounded-full blur-xl pointer-events-none"></div>
+        <div className="bg-gradient-to-br from-gray-900/90 to-gray-950/90 border border-white/[0.06] hover:border-purple-500/30 rounded-2xl p-4 flex flex-col justify-between  relative overflow-hidden transition-all group/tile">
           <div className="flex items-center justify-between mb-1">
             <span className="text-[10px] uppercase font-bold tracking-widest text-gray-400 flex items-center gap-1.5">
               <Zap className="w-3.5 h-3.5 text-purple-400" /> Adherence
@@ -272,9 +267,9 @@ export default function CycleBreaksWidget({ templates = [], formatLKR }) {
             if (isGoalMet) {
               badgeStyles = 'bg-emerald-500/25 text-emerald-200 border-emerald-400/50 font-black uppercase tracking-wide';
               streakLabel = '✓ You Can Spend Now';
-              barGradient = 'from-emerald-400 to-teal-300 shadow-[0_0_10px_rgba(52,211,153,0.5)]';
+              barGradient = 'from-emerald-400 to-teal-300 ';
             } else if (item.daysPassed === 0) {
-              badgeStyles = 'bg-gray-800 text-gray-400 border-gray-700/60';
+              badgeStyles = 'bg-gray-800 text-gray-400 border-white/[0.08]';
               barGradient = 'from-gray-700 to-gray-600';
             }
 
@@ -286,18 +281,18 @@ export default function CycleBreaksWidget({ templates = [], formatLKR }) {
                     ? 'bg-gradient-to-br from-emerald-950/85 via-[#072420]/90 to-[#061817]/90 border-emerald-500/50 hover:border-emerald-400/80 hover:shadow-emerald-950/50'
                     : hasBroken 
                     ? 'bg-gradient-to-br from-gray-900/80 via-gray-900/60 to-gray-950/80 border-rose-500/30 hover:border-rose-500/50 hover:shadow-rose-950/30' 
-                    : 'bg-gradient-to-br from-gray-900/70 via-gray-900/50 to-gray-950/70 border-gray-800/80 hover:border-gray-700/80'
+                    : 'bg-gradient-to-br from-gray-900/70 via-gray-900/50 to-gray-950/70 border-white/[0.06] hover:border-white/[0.08]'
                 }`}
               >
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-3">
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                      <div className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 shadow-inner ${
+                      <div className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0  ${
                         hasBroken 
                           ? 'bg-rose-500/10 border-rose-500/20 text-rose-400' 
                           : isGoalMet
                           ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
-                          : 'bg-gray-800/80 border-gray-700 text-purple-400'
+                          : 'bg-gray-800/80 border-white/[0.08] text-purple-400'
                       }`}>
                         <Bookmark className="w-4 h-4" />
                       </div>
@@ -312,7 +307,7 @@ export default function CycleBreaksWidget({ templates = [], formatLKR }) {
                     </div>
 
                     {item.amount && (
-                      <span className="text-xs font-black text-white font-mono bg-gray-950/80 px-2 py-0.5 rounded-lg border border-gray-800 shrink-0">
+                      <span className="text-xs font-black text-white font-mono bg-gray-950/80 px-2 py-0.5 rounded-lg border border-white/[0.06] shrink-0">
                         Rs. {formatLKR ? formatLKR(item.amount) : item.amount}
                       </span>
                     )}
@@ -329,7 +324,7 @@ export default function CycleBreaksWidget({ templates = [], formatLKR }) {
                   </div>
 
                   {/* Sleek Progress Bar */}
-                  <div className="w-full h-1.5 bg-gray-950 rounded-full overflow-hidden mt-3 mb-1.5 border border-gray-800/60">
+                  <div className="w-full h-1.5 bg-gray-950 rounded-full overflow-hidden mt-3 mb-1.5 border border-white/[0.06]">
                     <div 
                       className={`h-full bg-gradient-to-r ${barGradient} rounded-full transition-all duration-1000`}
                       style={{ width: `${item.progressPct}%` }}
@@ -338,7 +333,7 @@ export default function CycleBreaksWidget({ templates = [], formatLKR }) {
                 </div>
 
                 {/* Footer status & breaks */}
-                <div className="mt-3 pt-2.5 border-t border-gray-800/60 flex items-center justify-between text-[10px]">
+                <div className="mt-3 pt-2.5 border-t border-white/[0.06] flex items-center justify-between text-[10px]">
                   <span className="text-gray-400 flex items-center gap-1 text-[9px] font-medium">
                     {isGoalMet ? (
                       <span className="text-emerald-400 font-bold flex items-center gap-1">
@@ -364,7 +359,7 @@ export default function CycleBreaksWidget({ templates = [], formatLKR }) {
         </div>
 
         {filteredTemplates.length === 0 && (
-          <div className="py-12 text-center bg-gray-950/30 rounded-2xl border border-dashed border-gray-800">
+          <div className="py-12 text-center bg-gray-950/30 rounded-2xl border border-dashed border-white/[0.06]">
             <ShieldCheck className="w-12 h-12 text-gray-700 mx-auto mb-2" />
             <p className="text-sm font-bold text-gray-400">No items match this filter</p>
             <p className="text-xs text-gray-600 mt-1">Switch to "All" to view all renewal-tracked templates.</p>

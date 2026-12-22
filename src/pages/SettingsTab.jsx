@@ -1,7 +1,36 @@
 import React, { useState } from 'react';
-import { FolderTree, Trash2, X, ChevronDown, ChevronUp, Settings, Bookmark, Edit2, Check, RotateCw } from 'lucide-react';
+import {
+  Palette,
+  FolderTree,
+  Bookmark,
+  Wallet,
+  Database,
+  ArrowRight,
+  ArrowLeft,
+  Trash2,
+  X,
+  ChevronDown,
+  ChevronUp,
+  Edit2,
+  Check,
+  RotateCw,
+  RotateCcw,
+  RefreshCw,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
 import { AVAILABLE_ICONS, getIconComponent, getIconColor } from '../utils/icons';
+import {
+  COLOR_PRESETS,
+  THEME_PRESETS,
+  loadTheme,
+  saveTheme,
+  resetTheme,
+} from '../utils/theme';
+import { useAppContext } from '../context/AppContext';
+import { supabase } from '../supabase';
 import DateTimePicker from '../components/ui/DateTimePicker';
+import SelectDropdown from '../components/ui/SelectDropdown';
+import { cn } from '../lib/utils';
 
 const SettingsTab = ({
   handleAddCategory,
@@ -13,34 +42,59 @@ const SettingsTab = ({
   setNewCategoryType,
   isAddingCategory,
   seedDefaultCategories,
-  categories,
+  categories = [],
   handleDeleteCategory,
   handleDeleteSubcategory,
   newSubcategoryNames,
   handleSubcategoryChange,
   handleAddSubcategory,
   updateCategoryTarget,
-  transactions,
-  templates,
+  transactions = [],
+  templates = [],
   deleteTemplate,
-  updateTemplate
+  updateTemplate,
 }) => {
+  const { wallets = [], setActiveTab: setAppTab } = useAppContext() || {};
+
+  // 'hub' | 'appearance' | 'categories' | 'templates' | 'diagnostics'
+  const [activeSection, setActiveSection] = useState('hub');
+
+  // Theme state
+  const [theme, setTheme] = useState(() => loadTheme());
+
+  // Category state
   const [isIconSelectorOpen, setIsIconSelectorOpen] = useState(false);
   const [editingTargetId, setEditingTargetId] = useState(null);
   const [editTargetValue, setEditTargetValue] = useState('');
+
+  // Template state
   const [editingTemplateId, setEditingTemplateId] = useState(null);
-  const [editFormData, setEditFormData] = useState({ 
-    name: '', 
-    amount: '', 
-    category: '', 
-    subcategory: '', 
+  const [editFormData, setEditFormData] = useState({
+    name: '',
+    amount: '',
+    category: '',
+    subcategory: '',
     description: '',
     trackCycle: false,
     cycleDays: '30',
     lastPaidDate: '',
-    cycleBreakCount: '0'
+    cycleBreakCount: '0',
   });
-  const [activeTab, setActiveTab] = useState('categories');
+
+  // Diagnostics state
+  const [isTestingDb, setIsTestingDb] = useState(false);
+  const [dbLatency, setDbLatency] = useState(null);
+  const [dbStatus, setDbStatus] = useState('idle'); // 'idle' | 'ok' | 'error'
+
+  const handleThemeChange = (patch) => {
+    const next = { ...theme, ...patch };
+    setTheme(saveTheme(next));
+  };
+
+  const handleResetTheme = () => {
+    setTheme(resetTheme());
+    toast.success('Theme reset to default Ocean Blue!');
+  };
 
   const handleEditClick = (tpl) => {
     setEditingTemplateId(tpl.id);
@@ -53,7 +107,7 @@ const SettingsTab = ({
       trackCycle: Boolean(tpl.trackCycle),
       cycleDays: tpl.cycleDays ? String(tpl.cycleDays) : '30',
       lastPaidDate: tpl.lastPaidDate || '',
-      cycleBreakCount: tpl.cycleBreakCount !== undefined ? String(tpl.cycleBreakCount) : '0'
+      cycleBreakCount: tpl.cycleBreakCount !== undefined ? String(tpl.cycleBreakCount) : '0',
     });
   };
 
@@ -66,252 +120,703 @@ const SettingsTab = ({
       subcategory: editFormData.subcategory,
       description: editFormData.description,
       trackCycle: editFormData.trackCycle,
-      cycleDays: editFormData.trackCycle ? (Number(editFormData.cycleDays) || 30) : null,
-      lastPaidDate: editFormData.trackCycle ? (editFormData.lastPaidDate || new Date().toLocaleDateString('en-CA')) : null,
-      cycleBreakCount: Number(editFormData.cycleBreakCount) || 0
+      cycleDays: editFormData.trackCycle ? Number(editFormData.cycleDays) || 30 : null,
+      lastPaidDate: editFormData.trackCycle
+        ? editFormData.lastPaidDate || new Date().toLocaleDateString('en-CA')
+        : null,
+      cycleBreakCount: Number(editFormData.cycleBreakCount) || 0,
     });
     setEditingTemplateId(null);
   };
-  
+
+  const handleTestDatabase = async () => {
+    setIsTestingDb(true);
+    setDbStatus('idle');
+    const t0 = performance.now();
+    try {
+      const { error } = await supabase.from('categories').select('id', { head: true, count: 'exact' });
+      if (error) throw error;
+      setDbLatency(Math.round(performance.now() - t0));
+      setDbStatus('ok');
+      toast.success('Supabase connection healthy!');
+    } catch (err) {
+      console.error(err);
+      setDbStatus('error');
+      toast.error('Connection test failed.');
+    } finally {
+      setIsTestingDb(false);
+    }
+  };
+
+  const handleClearCache = async () => {
+    try {
+      if ('caches' in window) {
+        const names = await caches.keys();
+        await Promise.all(names.map((n) => caches.delete(n)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+      toast.success('PWA cache cleared! Reloading...');
+      setTimeout(() => window.location.reload(), 600);
+    } catch {
+      toast.error('Failed to clear cache.');
+    }
+  };
+
+  const hubCards = [
+    {
+      id: 'appearance',
+      title: 'Appearance & Theme',
+      desc: 'Customize primary button color, active tab accent & live UI theme presets.',
+      badge: 'Live Theme',
+      icon: Palette,
+      bannerBg: 'bg-violet-500/[0.12]',
+      iconBox: 'bg-violet-500/20 border-violet-400/30 text-violet-300',
+      linkText: 'text-violet-300',
+      onClick: () => setActiveSection('appearance'),
+    },
+    {
+      id: 'categories',
+      title: 'Categories & Budgets',
+      desc: 'Manage expense and income categories, monthly spending limits & subcategories.',
+      badge: `${categories.length} Categories`,
+      icon: FolderTree,
+      bannerBg: 'bg-blue-500/[0.12]',
+      iconBox: 'bg-blue-500/20 border-blue-400/30 text-blue-300',
+      linkText: 'text-blue-300',
+      onClick: () => setActiveSection('categories'),
+    },
+    {
+      id: 'templates',
+      title: 'Expense Templates',
+      desc: 'Configure recurring quick-add templates, default amounts & cycle tracking days.',
+      badge: `${templates.length} Templates`,
+      icon: Bookmark,
+      bannerBg: 'bg-cyan-500/[0.12]',
+      iconBox: 'bg-cyan-500/20 border-cyan-400/30 text-cyan-300',
+      linkText: 'text-cyan-300',
+      onClick: () => setActiveSection('templates'),
+    },
+    {
+      id: 'wallets',
+      title: 'Wallets & Accounts',
+      desc: 'Manage bank accounts, NSB Savings, cash wallets & live account balances.',
+      badge: `${wallets.length} ${wallets.length === 1 ? 'Wallet' : 'Wallets'}`,
+      icon: Wallet,
+      bannerBg: 'bg-emerald-500/[0.12]',
+      iconBox: 'bg-emerald-500/20 border-emerald-400/30 text-emerald-300',
+      linkText: 'text-emerald-300',
+      onClick: () => setAppTab && setAppTab('wallets'),
+    },
+    {
+      id: 'diagnostics',
+      title: 'Data & Diagnostics',
+      desc: 'Test Supabase latency, view synced record counts & clear PWA browser cache.',
+      badge: 'System',
+      icon: Database,
+      bannerBg: 'bg-rose-500/[0.12]',
+      iconBox: 'bg-rose-500/20 border-rose-400/30 text-rose-300',
+      linkText: 'text-rose-300',
+      onClick: () => setActiveSection('diagnostics'),
+    },
+  ];
+
   const iconToRender = newCategoryIcon ? getIconComponent(newCategoryIcon) : null;
-  const selectedIconColors = newCategoryIcon ? getIconColor(newCategoryIcon) : { bg: 'bg-gray-800', color: 'text-gray-400' };
+  const selectedIconColors = newCategoryIcon
+    ? getIconColor(newCategoryIcon)
+    : { bg: 'bg-[#161B26]', color: 'text-[#94A3B8]' };
 
-  return (
-    <div className="w-[100vw] relative left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] overflow-hidden">
-      {/* Full-tab Ambient Glows */}
-      <div className="absolute top-[10%] left-[10%] w-[40vw] h-[40vw] bg-blue-600/10 rounded-full blur-[120px] mix-blend-screen opacity-50 animate-pulse pointer-events-none"></div>
-      <div className="absolute bottom-[10%] right-[10%] w-[40vw] h-[40vw] bg-purple-600/10 rounded-full blur-[120px] mix-blend-screen opacity-50 pointer-events-none"></div>
-
-      <div className="px-4 md:px-8 py-4 w-full max-w-full relative z-10 flex flex-col md:flex-row gap-8">
-        
-        {/* Sidebar */}
-        <div className="w-full md:w-64 shrink-0 flex flex-col gap-2 bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#030611] p-5 rounded-[2rem] border border-gray-800/80 shadow-2xl relative overflow-hidden self-start">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl pointer-events-none"></div>
-          <div className="flex items-center gap-2.5 mb-3 px-2">
-            <div className="p-2 bg-blue-500/10 rounded-xl border border-blue-500/20 shadow-inner">
-              <Settings className="w-5 h-5 text-blue-400" />
-            </div>
-            <div>
-              <span className="text-[10px] font-bold text-blue-400 uppercase tracking-widest block">Preferences</span>
-              <h3 className="text-base font-black text-white tracking-tight">Settings</h3>
-            </div>
-          </div>
-          <button 
-            onClick={() => setActiveTab('categories')}
-            className={`flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition-all duration-300 ${
-              activeTab === 'categories' 
-                ? 'bg-gradient-to-r from-blue-600/30 to-indigo-600/10 text-white border border-blue-500/40 shadow-lg shadow-blue-900/20 ring-1 ring-blue-500/30' 
-                : 'text-gray-400 hover:bg-gray-800/50 hover:text-white border border-transparent'
-            }`}
-          >
-            <FolderTree className="w-4 h-4 text-emerald-400" />
-            Categories
-          </button>
-          <button 
-            onClick={() => setActiveTab('templates')}
-            className={`flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition-all duration-300 ${
-              activeTab === 'templates' 
-                ? 'bg-gradient-to-r from-purple-600/30 to-pink-600/10 text-white border border-purple-500/40 shadow-lg shadow-purple-900/20 ring-1 ring-purple-500/30' 
-                : 'text-gray-400 hover:bg-gray-800/50 hover:text-white border border-transparent'
-            }`}
-          >
-            <Bookmark className="w-4 h-4 text-purple-400" />
-            Templates
-          </button>
+  // =========================================================================
+  // MAIN HUB VIEW (Matches Reference Screenshot)
+  // =========================================================================
+  if (activeSection === 'hub') {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-semibold text-[#F8FAFC] tracking-tight">
+            Settings
+          </h1>
+          <p className="text-xs sm:text-sm text-[#94A3B8] mt-0.5">
+            Configure appearance, categories, expense templates, wallets, and system diagnostics
+          </p>
         </div>
 
-        {/* Content Area */}
-        <div className="flex-1 min-w-0">
-          {activeTab === 'categories' && (
-            <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-emerald-500/10 rounded-xl border border-emerald-500/20 shadow-inner">
-                  <FolderTree className="w-5 h-5 text-emerald-400" />
-                </div>
-                <div>
-                  <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest block">Taxonomy</span>
-                  <h4 className="text-lg font-black text-white tracking-tight">Category Management</h4>
-                </div>
-              </div>
-          
-          <form onSubmit={handleAddCategory} className="bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#030611] p-6 rounded-[2rem] border border-gray-800/80 shadow-2xl space-y-4 relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 rounded-full blur-[80px] pointer-events-none"></div>
-
-            <div className="relative z-10">
-              <label className="block text-[10px] font-bold text-gray-400 mb-2 uppercase tracking-widest">Create New Category</label>
-              <div className="flex flex-col sm:flex-row gap-3">
-                {/* Type Toggle */}
-                <div className="flex bg-gray-950 p-1 border border-gray-800 rounded-xl overflow-hidden shrink-0 shadow-inner">
-                  <button type="button" onClick={() => setNewCategoryType('Expense')} className={`px-4 py-2.5 text-xs font-black uppercase tracking-wider rounded-lg transition-all ${newCategoryType === 'Expense' ? 'bg-rose-600 text-white shadow-md' : 'text-gray-400 hover:text-white'}`}>Expense</button>
-                  <button type="button" onClick={() => setNewCategoryType('Income')} className={`px-4 py-2.5 text-xs font-black uppercase tracking-wider rounded-lg transition-all ${newCategoryType === 'Income' ? 'bg-emerald-600 text-white shadow-md' : 'text-gray-400 hover:text-white'}`}>Income</button>
-                </div>
-                
-                {/* Name Input */}
-                <input type="text" required value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)} placeholder="Category Name (e.g. Groceries)" className="w-full sm:flex-1 bg-gray-950/80 border border-gray-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all placeholder-gray-500 font-medium shadow-inner" />
-
-                {/* Icon Selector */}
-                <button 
-                  type="button" 
-                  onClick={() => setIsIconSelectorOpen(!isIconSelectorOpen)}
-                  className="flex items-center justify-between w-full sm:w-48 bg-gray-950/80 border border-gray-800 rounded-xl px-4 py-2.5 text-white hover:border-gray-700 transition-colors shadow-inner shrink-0 cursor-pointer"
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {hubCards.map((card) => {
+            const Icon = card.icon;
+            return (
+              <button
+                key={card.id}
+                type="button"
+                onClick={card.onClick}
+                className="group bg-[#111622] hover:bg-[#141A28] border border-white/[0.06] hover:border-white/[0.14] rounded-2xl p-3 text-left flex flex-col gap-3.5 transition-colors cursor-pointer"
+              >
+                {/* Tinted Top Banner */}
+                <div
+                  className={cn(
+                    'relative h-28 w-full rounded-xl border border-white/[0.05] flex items-center justify-center',
+                    card.bannerBg
+                  )}
                 >
-                  <div className="flex items-center gap-2.5 overflow-hidden">
-                    {iconToRender ? (
-                      <div className={`p-1.5 rounded-lg ${selectedIconColors.bg} border border-gray-700/30 shrink-0`}>
-                        {React.createElement(iconToRender, { className: `w-4 h-4 ${selectedIconColors.color}` })}
-                      </div>
-                    ) : (
-                      <div className="w-7 h-7 rounded-lg bg-gray-900 border border-dashed border-gray-700 flex items-center justify-center text-gray-500 font-bold shrink-0 text-xs">
-                        ?
-                      </div>
+                  <span className="absolute top-2.5 right-2.5 text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#0B0F19]/65 text-[#CBD5E1] border border-white/[0.08] tabular-nums">
+                    {card.badge}
+                  </span>
+                  <div
+                    className={cn(
+                      'w-11 h-11 rounded-xl border flex items-center justify-center transition-transform duration-200 group-hover:scale-105',
+                      card.iconBox
                     )}
-                    <span className="font-bold text-xs truncate">{newCategoryIcon ? newCategoryIcon : "Select icon"}</span>
+                  >
+                    <Icon className="w-5 h-5" />
                   </div>
-                  {isIconSelectorOpen ? <ChevronUp className="w-4 h-4 text-gray-400 shrink-0 ml-2" /> : <ChevronDown className="w-4 h-4 text-gray-400 shrink-0 ml-2" />}
-                </button>
-                
-                {/* Save Button */}
-                <button type="submit" disabled={isAddingCategory || !newCategoryName.trim()} className="w-full sm:w-auto bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-xs uppercase tracking-wider px-6 py-2.5 rounded-xl transition-all shadow-lg shadow-blue-900/30 active:scale-[0.98] disabled:opacity-50 cursor-pointer whitespace-nowrap">Save</button>
-              </div>
-            </div>
-            
-            {/* Expanded Icon Grid */}
-            <div className={`transition-all duration-300 overflow-hidden relative z-10 ${isIconSelectorOpen ? 'max-h-[400px] opacity-100' : 'max-h-0 opacity-0'}`}>
-              <div className="bg-gray-950/90 p-4 rounded-2xl border border-gray-800/80 mt-2 shadow-inner">
-                <div className="grid grid-cols-8 sm:grid-cols-12 md:grid-cols-16 gap-1.5 sm:gap-2 max-h-[200px] overflow-y-auto p-1.5 pr-2 custom-scrollbar">
-                  {AVAILABLE_ICONS.map((iconObj) => {
-                    const IconComponent = getIconComponent(iconObj.name);
-                    const isSelected = newCategoryIcon === iconObj.name;
-                    return (
-                      <button
-                        key={iconObj.name}
-                        type="button"
-                        onClick={() => {
-                          setNewCategoryIcon(iconObj.name);
-                          setIsIconSelectorOpen(false);
-                        }}
-                        className={`p-1.5 sm:p-2 rounded-xl flex flex-col items-center justify-center transition-all border ${isSelected ? 'bg-gray-800 border-blue-500 shadow-lg shadow-blue-500/30 scale-110 z-10 ring-2 ring-blue-500/40' : 'bg-gray-900/80 border-gray-800 hover:border-gray-600'} ${!isSelected && iconObj.bg} ${!isSelected && iconObj.color}`}
-                        title={iconObj.name}
-                      >
-                        <IconComponent className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isSelected ? iconObj.color : ''}`} />
-                      </button>
-                    );
-                  })}
                 </div>
+
+                {/* Text Body */}
+                <div className="px-1.5 pb-1.5 flex-1 flex flex-col">
+                  <h3 className="text-sm font-semibold text-[#F8FAFC]">{card.title}</h3>
+                  <p className="text-xs text-[#94A3B8] mt-1 leading-relaxed flex-1">{card.desc}</p>
+                  <span
+                    className={cn(
+                      'inline-flex items-center gap-1 text-xs font-medium mt-3 group-hover:gap-1.5 transition-all',
+                      card.linkText
+                    )}
+                  >
+                    Open <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // Back Bar helper for sub-views
+  const renderBackHeader = (title, subtitle, icon, accentClass) => (
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          onClick={() => setActiveSection('hub')}
+          className="h-9 px-3 rounded-xl bg-[#111622] hover:bg-[#161B26] border border-white/[0.08] text-xs font-medium text-[#CBD5E1] hover:text-[#F8FAFC] inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Back
+        </button>
+        <div
+          className={cn(
+            'w-9 h-9 rounded-xl border flex items-center justify-center shrink-0',
+            accentClass
+          )}
+        >
+          {React.createElement(icon, { className: 'w-4 h-4' })}
+        </div>
+        <div className="min-w-0">
+          <h1 className="text-lg sm:text-xl font-semibold text-[#F8FAFC] tracking-tight truncate">
+            {title}
+          </h1>
+          <p className="text-xs text-[#94A3B8] truncate">{subtitle}</p>
+        </div>
+      </div>
+    </div>
+  );
+
+  // =========================================================================
+  // SUB-VIEW 1: APPEARANCE & THEME
+  // =========================================================================
+  if (activeSection === 'appearance') {
+    return (
+      <div className="space-y-5">
+        {renderBackHeader(
+          'Appearance & Theme',
+          'Customize primary button color & active navigation tab accent live',
+          Palette,
+          'bg-violet-500/15 border-violet-500/25 text-violet-300'
+        )}
+
+        {/* Live Preview Card */}
+        <div className="bg-[#111622] border border-white/[0.06] rounded-2xl p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-[#F8FAFC]">Live Preview</h3>
+              <p className="text-[11px] text-[#64748B]">
+                Changes apply immediately across the entire app and save automatically
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleResetTheme}
+              className="h-8 px-3 rounded-lg bg-[#161B26] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-medium text-[#CBD5E1] inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Reset Default
+            </button>
+          </div>
+
+          <div className="bg-[#0B0F19] border border-white/[0.06] rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+            {/* Mock Top Tabs */}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="h-8 px-3 rounded-lg text-xs font-medium inline-flex items-center theme-tab-active">
+                Dashboard
+              </span>
+              <span className="h-8 px-3 rounded-lg text-xs font-medium inline-flex items-center text-[#94A3B8]">
+                Transactions
+              </span>
+              <span className="h-8 px-3 rounded-lg text-xs font-medium inline-flex items-center text-[#94A3B8]">
+                Wallets
+              </span>
+              <span className="h-7 px-3 rounded-lg text-xs font-medium inline-flex items-center theme-tab-pill-active ml-1">
+                This Month
+              </span>
+            </div>
+
+            {/* Mock Buttons */}
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                className="h-9 px-3.5 rounded-lg bg-[#161B26] border border-white/[0.08] text-xs font-medium text-[#CBD5E1]"
+              >
+                Secondary
+              </button>
+              <button
+                type="button"
+                className="h-9 px-4 rounded-lg bg-[#3B82F6] hover:bg-[#2563EB] text-xs font-medium text-white transition-colors"
+              >
+                + Primary Button
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Color Pickers Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* Button Color */}
+          <div className="bg-[#111622] border border-white/[0.06] rounded-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-[#F8FAFC]">Primary Button Color</h3>
+                <p className="text-[11px] text-[#64748B]">
+                  Applies to + Add Expense, Save &amp; primary actions
+                </p>
+              </div>
+              <span className="text-xs font-medium text-[#CBD5E1] bg-[#161B26] border border-white/[0.08] px-2.5 py-1 rounded-lg tabular-nums">
+                {theme.buttonColor.toUpperCase()}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              {COLOR_PRESETS.map((c) => {
+                const active = theme.buttonColor.toLowerCase() === c.hex.toLowerCase();
+                return (
+                  <button
+                    key={`btn-${c.hex}`}
+                    type="button"
+                    onClick={() => handleThemeChange({ buttonColor: c.hex })}
+                    className={cn(
+                      'h-9 px-3 rounded-xl border inline-flex items-center gap-2 text-xs font-medium transition-colors cursor-pointer',
+                      active
+                        ? 'bg-[#161B26] border-white/30 text-[#F8FAFC]'
+                        : 'bg-[#0B0F19] border-white/[0.06] text-[#94A3B8] hover:border-white/[0.15]'
+                    )}
+                  >
+                    <span
+                      className="w-3.5 h-3.5 rounded-full shrink-0"
+                      style={{ backgroundColor: c.hex }}
+                    />
+                    {c.name}
+                    {active && <Check className="w-3 h-3 text-[#F8FAFC]" />}
+                  </button>
+                );
+              })}
+
+              <label className="h-9 px-3 rounded-xl border border-white/[0.08] bg-[#0B0F19] hover:border-white/[0.2] inline-flex items-center gap-2 text-xs text-[#CBD5E1] cursor-pointer">
+                <input
+                  type="color"
+                  value={theme.buttonColor}
+                  onChange={(e) => handleThemeChange({ buttonColor: e.target.value })}
+                  className="w-4 h-4 rounded bg-transparent border-0 cursor-pointer"
+                />
+                Custom
+              </label>
+            </div>
+          </div>
+
+          {/* Tab Accent Color */}
+          <div className="bg-[#111622] border border-white/[0.06] rounded-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-[#F8FAFC]">Active Tab Color</h3>
+                <p className="text-[11px] text-[#64748B]">
+                  Applies to top navbar active tabs, timeframe &amp; widget pills
+                </p>
+              </div>
+              <span className="text-xs font-medium text-[#CBD5E1] bg-[#161B26] border border-white/[0.08] px-2.5 py-1 rounded-lg tabular-nums">
+                {theme.tabColor.toUpperCase()}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              {COLOR_PRESETS.map((c) => {
+                const active = theme.tabColor.toLowerCase() === c.hex.toLowerCase();
+                return (
+                  <button
+                    key={`tab-${c.hex}`}
+                    type="button"
+                    onClick={() => handleThemeChange({ tabColor: c.hex })}
+                    className={cn(
+                      'h-9 px-3 rounded-xl border inline-flex items-center gap-2 text-xs font-medium transition-colors cursor-pointer',
+                      active
+                        ? 'bg-[#161B26] border-white/30 text-[#F8FAFC]'
+                        : 'bg-[#0B0F19] border-white/[0.06] text-[#94A3B8] hover:border-white/[0.15]'
+                    )}
+                  >
+                    <span
+                      className="w-3.5 h-3.5 rounded-full shrink-0"
+                      style={{ backgroundColor: c.hex }}
+                    />
+                    {c.name}
+                    {active && <Check className="w-3 h-3 text-[#F8FAFC]" />}
+                  </button>
+                );
+              })}
+
+              <label className="h-9 px-3 rounded-xl border border-white/[0.08] bg-[#0B0F19] hover:border-white/[0.2] inline-flex items-center gap-2 text-xs text-[#CBD5E1] cursor-pointer">
+                <input
+                  type="color"
+                  value={theme.tabColor}
+                  onChange={(e) => handleThemeChange({ tabColor: e.target.value })}
+                  className="w-4 h-4 rounded bg-transparent border-0 cursor-pointer"
+                />
+                Custom
+              </label>
+            </div>
+          </div>
+        </div>
+
+        {/* One-Click Theme Presets */}
+        <div className="bg-[#111622] border border-white/[0.06] rounded-2xl p-5 space-y-3">
+          <h3 className="text-sm font-semibold text-[#F8FAFC]">Quick Theme Presets</h3>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            {THEME_PRESETS.map((preset) => {
+              const isSelected =
+                theme.buttonColor.toLowerCase() === preset.buttonColor.toLowerCase() &&
+                theme.tabColor.toLowerCase() === preset.tabColor.toLowerCase();
+              return (
+                <button
+                  key={preset.name}
+                  type="button"
+                  onClick={() => handleThemeChange(preset)}
+                  className={cn(
+                    'rounded-xl border p-3 text-left transition-colors cursor-pointer space-y-2',
+                    isSelected
+                      ? 'bg-[#161B26] border-white/30'
+                      : 'bg-[#0B0F19] border-white/[0.06] hover:border-white/[0.14]'
+                  )}
+                >
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className="w-5 h-5 rounded-full"
+                      style={{ backgroundColor: preset.buttonColor }}
+                    />
+                    <span
+                      className="w-5 h-5 rounded-full -ml-2 ring-2 ring-[#0B0F19]"
+                      style={{ backgroundColor: preset.tabColor }}
+                    />
+                  </div>
+                  <p className="text-xs font-medium text-[#F8FAFC] truncate">{preset.name}</p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // SUB-VIEW 2: CATEGORIES & BUDGETS
+  // =========================================================================
+  if (activeSection === 'categories') {
+    return (
+      <div className="space-y-5">
+        {renderBackHeader(
+          'Categories & Budgets',
+          'Add categories, set monthly spending limits & organize subcategories',
+          FolderTree,
+          'bg-blue-500/15 border-blue-500/25 text-blue-300'
+        )}
+
+        <form
+          onSubmit={handleAddCategory}
+          className="bg-[#111622] p-5 rounded-2xl border border-white/[0.06] space-y-4"
+        >
+          <div>
+            <label className="block text-xs font-medium text-[#94A3B8] mb-2">
+              Create New Category
+            </label>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <div className="flex bg-[#0B0F19] p-1 border border-white/[0.06] rounded-xl overflow-hidden shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setNewCategoryType('Expense')}
+                  className={`px-4 py-2 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
+                    newCategoryType === 'Expense'
+                      ? 'bg-[#F43F5E] text-white'
+                      : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                  }`}
+                >
+                  Expense
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNewCategoryType('Income')}
+                  className={`px-4 py-2 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
+                    newCategoryType === 'Income'
+                      ? 'bg-[#10B981] text-white'
+                      : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                  }`}
+                >
+                  Income
+                </button>
+              </div>
+
+              <input
+                type="text"
+                required
+                value={newCategoryName}
+                onChange={(e) => setNewCategoryName(e.target.value)}
+                placeholder="Category Name (e.g. Groceries)"
+                className="w-full sm:flex-1 h-10 bg-[#0B0F19] border border-white/[0.08] rounded-xl px-3.5 text-sm text-[#F8FAFC] focus:outline-none focus:border-[#3B82F6] transition-colors placeholder-[#64748B]"
+              />
+
+              <button
+                type="button"
+                onClick={() => setIsIconSelectorOpen(!isIconSelectorOpen)}
+                className="flex items-center justify-between w-full sm:w-48 h-10 bg-[#0B0F19] border border-white/[0.08] rounded-xl px-3.5 text-[#F8FAFC] hover:border-white/[0.14] transition-colors shrink-0 cursor-pointer"
+              >
+                <div className="flex items-center gap-2.5 overflow-hidden">
+                  {iconToRender ? (
+                    <div className={`p-1 rounded-md ${selectedIconColors.bg} shrink-0`}>
+                      {React.createElement(iconToRender, {
+                        className: `w-4 h-4 ${selectedIconColors.color}`,
+                      })}
+                    </div>
+                  ) : (
+                    <div className="w-6 h-6 rounded-md bg-[#161B26] border border-dashed border-white/[0.1] flex items-center justify-center text-[#64748B] font-medium shrink-0 text-xs">
+                      ?
+                    </div>
+                  )}
+                  <span className="font-medium text-xs truncate">
+                    {newCategoryIcon || 'Select icon'}
+                  </span>
+                </div>
+                {isIconSelectorOpen ? (
+                  <ChevronUp className="w-4 h-4 text-[#94A3B8] shrink-0 ml-2" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-[#94A3B8] shrink-0 ml-2" />
+                )}
+              </button>
+
+              <button
+                type="submit"
+                disabled={isAddingCategory || !newCategoryName.trim()}
+                className="w-full sm:w-auto h-10 bg-[#3B82F6] hover:bg-[#2563EB] text-white font-medium text-xs px-5 rounded-xl transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap"
+              >
+                Save Category
+              </button>
+            </div>
+          </div>
+
+          <div
+            className={`transition-all duration-300 overflow-hidden ${
+              isIconSelectorOpen ? 'max-h-[400px] opacity-100' : 'max-h-0 opacity-0'
+            }`}
+          >
+            <div className="bg-[#0B0F19] p-4 rounded-2xl border border-white/[0.06] mt-2">
+              <div className="grid grid-cols-8 sm:grid-cols-12 md:grid-cols-16 gap-1.5 sm:gap-2 max-h-[200px] overflow-y-auto p-1.5 pr-2 custom-scrollbar">
+                {AVAILABLE_ICONS.map((iconObj) => {
+                  const IconComponent = getIconComponent(iconObj.name);
+                  const isSelected = newCategoryIcon === iconObj.name;
+                  return (
+                    <button
+                      key={iconObj.name}
+                      type="button"
+                      onClick={() => {
+                        setNewCategoryIcon(iconObj.name);
+                        setIsIconSelectorOpen(false);
+                      }}
+                      className={`p-1.5 sm:p-2 rounded-xl flex flex-col items-center justify-center transition-colors border cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#161B26] border-[#3B82F6] ring-1 ring-[#3B82F6]/40'
+                          : 'bg-[#161B26] border-white/[0.06] hover:border-white/[0.14]'
+                      } ${!isSelected && iconObj.bg} ${!isSelected && iconObj.color}`}
+                      title={iconObj.name}
+                    >
+                      <IconComponent
+                        className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isSelected ? iconObj.color : ''}`}
+                      />
+                    </button>
+                  );
+                })}
               </div>
             </div>
-          </form>
+          </div>
+        </form>
 
         {categories.length === 0 ? (
-          <div className="text-center py-20 bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#030611] border border-dashed border-gray-800 rounded-3xl mt-8 shadow-2xl">
-            <p className="text-gray-400 text-sm mb-6 font-medium">Your workspace is clean. Create some categories to start.</p>
-            <button onClick={seedDefaultCategories} className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-xs uppercase tracking-wider px-6 py-3 rounded-xl transition-all shadow-lg shadow-blue-900/30 active:scale-95 cursor-pointer">Load Starter Categories</button>
+          <div className="text-center py-16 bg-[#111622] border border-dashed border-white/[0.08] rounded-2xl">
+            <p className="text-[#94A3B8] text-sm mb-5 font-medium">
+              Your workspace is clean. Create some categories to start.
+            </p>
+            <button
+              onClick={seedDefaultCategories}
+              className="h-9 bg-[#3B82F6] hover:bg-[#2563EB] text-white font-medium text-xs px-5 rounded-xl transition-colors cursor-pointer"
+            >
+              Load Starter Categories
+            </button>
           </div>
         ) : (
-          <div className="bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#030611] rounded-[2rem] border border-gray-800/80 overflow-hidden shadow-2xl mt-8">
+          <div className="bg-[#111622] rounded-2xl border border-white/[0.06] overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse min-w-[600px]">
                 <thead>
-                  <tr className="bg-gray-950/90 border-b border-gray-800/80">
-                    <th className="px-6 py-4 text-[10px] uppercase tracking-widest text-gray-400 font-black w-[25%]">Category</th>
-                    <th className="px-6 py-4 text-[10px] uppercase tracking-widest text-gray-400 font-black w-[25%]">Monthly Target</th>
-                    <th className="px-6 py-4 text-[10px] uppercase tracking-widest text-gray-400 font-black w-[40%]">Subcategories</th>
-                    <th className="px-6 py-4 text-[10px] uppercase tracking-widest text-gray-400 font-black text-right w-[10%]">Actions</th>
+                  <tr className="bg-[#0B0F19] border-b border-white/[0.06]">
+                    <th className="px-6 py-4 text-[10px] uppercase tracking-widest text-[#94A3B8] font-semibold w-[25%]">
+                      Category
+                    </th>
+                    <th className="px-6 py-4 text-[10px] uppercase tracking-widest text-[#94A3B8] font-semibold w-[25%]">
+                      Monthly Target
+                    </th>
+                    <th className="px-6 py-4 text-[10px] uppercase tracking-widest text-[#94A3B8] font-semibold w-[40%]">
+                      Subcategories
+                    </th>
+                    <th className="px-6 py-4 text-[10px] uppercase tracking-widest text-[#94A3B8] font-semibold text-right w-[10%]">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-800/60">
+                <tbody className="divide-y divide-white/[0.06]">
                   {categories.map((cat) => {
                     const CatIcon = getIconComponent(cat.icon);
                     const iconColors = getIconColor(cat.icon);
-                    
                     const now = new Date();
-                    const currentMonth = now.getMonth();
-                    const currentYear = now.getFullYear();
-                    const spentThisMonth = transactions ? transactions
-                      .filter(t => t.type === 'Expense' && t.category === cat.name)
-                      .filter(t => {
-                        const tDate = new Date(t.date);
-                        return tDate.getMonth() === currentMonth && tDate.getFullYear() === currentYear;
+                    const spentThisMonth = transactions
+                      .filter((t) => t.type === 'Expense' && t.category === cat.name)
+                      .filter((t) => {
+                        const td = new Date(t.date);
+                        return (
+                          td.getMonth() === now.getMonth() &&
+                          td.getFullYear() === now.getFullYear()
+                        );
                       })
-                      .reduce((sum, t) => sum + parseFloat(t.amount || 0), 0) : 0;
-                    
+                      .reduce((sum, t) => sum + parseFloat(t.amount || 0), 0);
                     const isOverBudget = cat.target && spentThisMonth > cat.target;
 
                     return (
-                      <tr key={cat.id} className="hover:bg-blue-600/[0.04] transition-colors group">
+                      <tr key={cat.id} className="hover:bg-white/[0.02] transition-colors group">
                         <td className="px-6 py-4 align-top">
                           <div className="flex items-center gap-3 mt-1">
-                            <div className={`p-2.5 rounded-xl ${iconColors.bg} border border-gray-700/30 shadow-inner`}>
+                            <div className={`p-2.5 rounded-xl ${iconColors.bg} border border-white/[0.08]`}>
                               <CatIcon className={`w-5 h-5 ${iconColors.color}`} />
                             </div>
                             <div className="flex flex-col">
-                              <span className="text-white font-black text-sm">{cat.name}</span>
-                              <span className={`text-[9px] uppercase font-bold tracking-widest mt-1 w-fit px-2 py-0.5 rounded-md border ${
-                                cat.type === 'Income' 
-                                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' 
-                                  : 'bg-rose-500/10 text-rose-400 border-rose-500/20'
-                              }`}>{cat.type || 'Expense'}</span>
+                              <span className="text-[#F8FAFC] font-semibold text-sm">{cat.name}</span>
+                              <span
+                                className={`text-[9px] uppercase font-bold tracking-widest mt-1 w-fit px-2 py-0.5 rounded-md border ${
+                                  cat.type === 'Income'
+                                    ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                                    : 'bg-rose-500/10 text-rose-400 border-rose-500/20'
+                                }`}
+                              >
+                                {cat.type || 'Expense'}
+                              </span>
                             </div>
                           </div>
                         </td>
                         <td className="px-6 py-4 align-top">
                           {cat.type === 'Income' ? (
-                            <span className="text-gray-600 text-xs italic mt-2 block">N/A</span>
+                            <span className="text-[#64748B] text-xs mt-2 block">N/A</span>
+                          ) : editingTargetId === cat.id ? (
+                            <div className="flex gap-2 bg-[#0B0F19] p-1.5 rounded-xl border border-[#3B82F6]">
+                              <input
+                                type="number"
+                                value={editTargetValue}
+                                onChange={(e) => setEditTargetValue(e.target.value)}
+                                placeholder="Target amount..."
+                                className="w-full bg-transparent px-2 text-sm text-[#F8FAFC] focus:outline-none placeholder-[#64748B] min-w-0 font-semibold tabular-nums"
+                                autoFocus
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    updateCategoryTarget(cat.id, editTargetValue);
+                                    setEditingTargetId(null);
+                                  } else if (e.key === 'Escape') {
+                                    setEditingTargetId(null);
+                                  }
+                                }}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  updateCategoryTarget(cat.id, editTargetValue);
+                                  setEditingTargetId(null);
+                                }}
+                                className="text-[#60A5FA] hover:text-blue-300 px-2 shrink-0 cursor-pointer"
+                              >
+                                <Check className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingTargetId(null)}
+                                className="text-[#64748B] hover:text-[#94A3B8] px-2 shrink-0 cursor-pointer"
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
+                            </div>
                           ) : (
-                            <div className="flex flex-col gap-1 mt-1">
-                              {editingTargetId === cat.id ? (
-                                <div className="flex gap-2 bg-gray-950 p-1.5 rounded-xl border border-blue-500 shadow-inner">
-                                  <input 
-                                    type="number" 
-                                    value={editTargetValue} 
-                                    onChange={(e) => setEditTargetValue(e.target.value)} 
-                                    placeholder="Target amount..." 
-                                    className="w-full bg-transparent px-2 text-sm text-white focus:outline-none placeholder-gray-600 min-w-0 font-bold" 
-                                    autoFocus
-                                    onKeyDown={(e) => {
-                                      if (e.key === 'Enter') {
-                                        updateCategoryTarget(cat.id, editTargetValue);
-                                        setEditingTargetId(null);
-                                      } else if (e.key === 'Escape') {
-                                        setEditingTargetId(null);
-                                      }
-                                    }}
-                                  />
-                                  <button onClick={() => { updateCategoryTarget(cat.id, editTargetValue); setEditingTargetId(null); }} className="text-blue-400 hover:text-blue-300 px-2 shrink-0 cursor-pointer"><Check className="w-4 h-4" /></button>
-                                  <button onClick={() => setEditingTargetId(null)} className="text-gray-500 hover:text-gray-400 px-2 shrink-0 cursor-pointer"><X className="w-4 h-4" /></button>
-                                </div>
+                            <div
+                              className="flex flex-col gap-1.5 group/target cursor-pointer w-full p-2 -ml-2 rounded-xl hover:bg-[#161B26] transition-colors"
+                              onClick={() => {
+                                setEditingTargetId(cat.id);
+                                setEditTargetValue(cat.target ? cat.target.toString() : '');
+                              }}
+                            >
+                              {cat.target ? (
+                                <>
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-[#F8FAFC] font-semibold tabular-nums text-sm">
+                                      Rs. {parseFloat(cat.target).toLocaleString('en-US')}
+                                    </span>
+                                    <Edit2 className="w-3 h-3 text-[#64748B] opacity-0 group-hover/target:opacity-100 transition-opacity" />
+                                  </div>
+                                  <div className="flex flex-col gap-1 w-full max-w-[200px]">
+                                    <div className="flex justify-between items-center text-[11px]">
+                                      <span className={isOverBudget ? 'text-[#F43F5E] font-semibold' : 'text-[#94A3B8]'}>
+                                        Spent: Rs. {spentThisMonth.toLocaleString('en-US')}
+                                      </span>
+                                      <span className={`tabular-nums font-semibold ${isOverBudget ? 'text-[#F43F5E]' : 'text-[#94A3B8]'}`}>
+                                        {Math.round((spentThisMonth / cat.target) * 100)}%
+                                      </span>
+                                    </div>
+                                    <div className="h-1.5 w-full bg-white/[0.06] rounded-full overflow-hidden">
+                                      <div
+                                        className={`h-full rounded-full transition-all duration-300 ${isOverBudget ? 'bg-[#F43F5E]' : 'bg-[#3B82F6]'}`}
+                                        style={{ width: `${Math.min((spentThisMonth / cat.target) * 100, 100)}%` }}
+                                      />
+                                    </div>
+                                  </div>
+                                </>
                               ) : (
-                                <div className="flex flex-col gap-1.5 group/target cursor-pointer w-full p-2 -ml-2 rounded-xl hover:bg-gray-800/40 transition-colors" onClick={() => { setEditingTargetId(cat.id); setEditTargetValue(cat.target ? cat.target.toString() : ''); }}>
-                                  {cat.target ? (
-                                    <>
-                                      <div className="flex items-center gap-2">
-                                        <span className="text-white font-mono font-black text-sm">Rs. {parseFloat(cat.target).toLocaleString('en-US')}</span>
-                                        <Edit2 className="w-3 h-3 text-gray-500 opacity-0 group-hover/target:opacity-100 transition-opacity" />
-                                      </div>
-                                      <div className="flex flex-col gap-1 w-full max-w-[200px]">
-                                        <div className="flex justify-between items-center text-[11px]">
-                                          <span className={isOverBudget ? 'text-rose-400 font-bold' : 'text-gray-400'}>Spent: Rs. {spentThisMonth.toLocaleString('en-US')}</span>
-                                          <span className={`font-mono font-bold ${isOverBudget ? 'text-rose-400' : 'text-gray-400'}`}>{Math.round((spentThisMonth / cat.target) * 100)}%</span>
-                                        </div>
-                                        <div className="h-1.5 w-full bg-gray-950 rounded-full overflow-hidden border border-gray-800/80">
-                                          <div className={`h-full rounded-full transition-all duration-500 ${isOverBudget ? 'bg-rose-500 shadow-sm shadow-rose-500/50' : 'bg-gradient-to-r from-blue-500 to-indigo-500'}`} style={{ width: `${Math.min((spentThisMonth / cat.target) * 100, 100)}%` }}></div>
-                                        </div>
-                                      </div>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <div className="flex flex-col gap-1 w-full max-w-[200px] mb-1">
-                                        <div className="flex justify-between items-center text-[11px]">
-                                          <span className="text-gray-400 font-medium">Spent: Rs. {spentThisMonth.toLocaleString('en-US')}</span>
-                                        </div>
-                                      </div>
-                                      <div className="flex items-center gap-2 text-gray-500 text-xs italic">
-                                        <span>Click to set target</span>
-                                        <Edit2 className="w-3 h-3 opacity-0 group-hover/target:opacity-100 transition-opacity" />
-                                      </div>
-                                    </>
-                                  )}
-                                </div>
+                                <>
+                                  <span className="text-[#94A3B8] text-[11px] tabular-nums">
+                                    Spent: Rs. {spentThisMonth.toLocaleString('en-US')}
+                                  </span>
+                                  <span className="text-[#64748B] text-xs inline-flex items-center gap-1.5">
+                                    Click to set target <Edit2 className="w-3 h-3 opacity-0 group-hover/target:opacity-100" />
+                                  </span>
+                                </>
                               )}
                             </div>
                           )}
@@ -320,24 +825,59 @@ const SettingsTab = ({
                           <div className="flex flex-col gap-3">
                             {cat.subcategories && cat.subcategories.length > 0 ? (
                               <div className="flex flex-wrap gap-2">
-                                {cat.subcategories.map(sub => (
-                                  <div key={sub} className="flex items-center gap-1.5 bg-gray-900 border border-gray-800 px-2.5 py-1 rounded-xl text-xs font-semibold text-gray-300 shadow-sm">
+                                {cat.subcategories.map((sub) => (
+                                  <div
+                                    key={sub}
+                                    className="flex items-center gap-1.5 bg-[#161B26] border border-white/[0.06] px-2.5 py-1 rounded-lg text-xs font-medium text-[#CBD5E1]"
+                                  >
                                     <span>{sub}</span>
-                                    <button onClick={() => handleDeleteSubcategory(cat.id, sub)} className="text-gray-500 hover:text-rose-400 transition-colors ml-1 hover:bg-rose-400/10 rounded p-0.5 cursor-pointer"><X className="w-3 h-3" /></button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteSubcategory(cat.id, sub)}
+                                      className="text-[#64748B] hover:text-[#F43F5E] transition-colors ml-0.5 hover:bg-rose-500/10 rounded p-0.5 cursor-pointer"
+                                    >
+                                      <X className="w-3 h-3" />
+                                    </button>
                                   </div>
                                 ))}
                               </div>
                             ) : (
-                              <span className="text-gray-500 text-xs italic mt-2">No subcategories</span>
+                              <span className="text-[#64748B] text-xs mt-1">No subcategories</span>
                             )}
-                            <div className="flex gap-2 bg-gray-950/80 p-1.5 rounded-xl border border-gray-800 focus-within:border-blue-500 transition-colors max-w-sm shadow-inner">
-                              <input type="text" value={newSubcategoryNames[cat.id] || ''} onChange={(e) => handleSubcategoryChange(cat.id, e.target.value)} placeholder="New subcategory..." onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddSubcategory(cat.id); } }} className="flex-1 bg-transparent px-2 text-xs text-white focus:outline-none placeholder-gray-600 font-medium" />
-                              <button onClick={() => handleAddSubcategory(cat.id)} disabled={!newSubcategoryNames[cat.id]?.trim()} className="bg-gray-850 hover:bg-blue-600 text-white px-3 py-1 rounded-lg text-xs font-bold transition-all disabled:opacity-40 cursor-pointer">Add</button>
+                            <div className="flex gap-2 bg-[#0B0F19] p-1 rounded-xl border border-white/[0.08] focus-within:border-[#3B82F6] transition-colors max-w-sm">
+                              <input
+                                type="text"
+                                value={newSubcategoryNames[cat.id] || ''}
+                                onChange={(e) => handleSubcategoryChange(cat.id, e.target.value)}
+                                placeholder="New subcategory..."
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    handleAddSubcategory(cat.id);
+                                  }
+                                }}
+                                className="flex-1 bg-transparent px-2.5 text-xs text-[#F8FAFC] focus:outline-none placeholder-[#64748B]"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleAddSubcategory(cat.id)}
+                                disabled={!newSubcategoryNames[cat.id]?.trim()}
+                                className="bg-[#161B26] hover:bg-[#3B82F6] text-[#CBD5E1] hover:text-white px-3 py-1 rounded-lg text-xs font-medium transition-colors disabled:opacity-40 cursor-pointer"
+                              >
+                                Add
+                              </button>
                             </div>
                           </div>
                         </td>
                         <td className="px-6 py-4 align-top text-right">
-                          <button onClick={() => handleDeleteCategory(cat.id)} className="p-2 text-gray-500 hover:text-rose-400 hover:bg-rose-400/10 rounded-xl transition-colors cursor-pointer inline-flex mt-1" title="Delete Category"><Trash2 className="w-4 h-4" /></button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCategory(cat.id)}
+                            className="p-2 text-[#64748B] hover:text-[#F43F5E] hover:bg-rose-500/10 rounded-xl transition-colors cursor-pointer inline-flex mt-1"
+                            title="Delete Category"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
                         </td>
                       </tr>
                     );
@@ -347,169 +887,214 @@ const SettingsTab = ({
             </div>
           </div>
         )}
-            </div>
-          )}
+      </div>
+    );
+  }
 
-          {activeTab === 'templates' && (
-            <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-purple-500/10 rounded-xl border border-purple-500/20 shadow-inner">
-                  <Bookmark className="w-5 h-5 text-purple-400" />
-                </div>
-                <div>
-                  <span className="text-[10px] font-bold text-purple-400 uppercase tracking-widest block">Recurrence & Quick Logs</span>
-                  <h4 className="text-lg font-black text-white tracking-tight">Expense Templates</h4>
-                </div>
-              </div>
-          
-          {!templates || templates.length === 0 ? (
-            <div className="bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#030611] border border-dashed border-gray-800 rounded-3xl p-8 text-center shadow-2xl">
-              <p className="text-gray-400 text-sm font-medium">No templates saved yet. You can save templates when adding a new expense.</p>
-            </div>
-          ) : (
-          <div className="bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#030611] rounded-[2rem] border border-gray-800/80 overflow-hidden shadow-2xl mt-4">
+  // =========================================================================
+  // SUB-VIEW 3: EXPENSE TEMPLATES
+  // =========================================================================
+  if (activeSection === 'templates') {
+    return (
+      <div className="space-y-5">
+        {renderBackHeader(
+          'Expense Templates',
+          'Configure recurring quick templates & cycle tracking periods',
+          Bookmark,
+          'bg-cyan-500/15 border-cyan-500/25 text-cyan-300'
+        )}
+
+        {!templates || templates.length === 0 ? (
+          <div className="bg-[#111622] border border-dashed border-white/[0.08] rounded-2xl p-12 text-center">
+            <p className="text-[#94A3B8] text-sm font-medium">
+              No templates saved yet. Save templates when adding a new expense.
+            </p>
+          </div>
+        ) : (
+          <div className="bg-[#111622] rounded-2xl border border-white/[0.06] overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse min-w-[800px]">
                 <thead>
-                  <tr className="bg-gray-950/90 border-b border-gray-800/80">
-                    <th className="px-6 py-4 text-[10px] uppercase tracking-widest text-gray-400 font-black w-[22%]">Template Name</th>
-                    <th className="px-6 py-4 text-[10px] uppercase tracking-widest text-gray-400 font-black w-[18%]">Category</th>
-                    <th className="px-6 py-4 text-[10px] uppercase tracking-widest text-gray-400 font-black w-[14%]">Amount</th>
-                    <th className="px-6 py-4 text-[10px] uppercase tracking-widest text-gray-400 font-black w-[18%]">Cycle Tracking</th>
-                    <th className="px-6 py-4 text-[10px] uppercase tracking-widest text-gray-400 font-black w-[18%]">Description</th>
-                    <th className="px-6 py-4 text-[10px] uppercase tracking-widest text-gray-400 font-black text-right w-[10%]">Actions</th>
+                  <tr className="bg-[#0B0F19] border-b border-white/[0.06]">
+                    <th className="px-6 py-4 text-[10px] uppercase tracking-widest text-[#94A3B8] font-semibold w-[22%]">Template Name</th>
+                    <th className="px-6 py-4 text-[10px] uppercase tracking-widest text-[#94A3B8] font-semibold w-[18%]">Category</th>
+                    <th className="px-6 py-4 text-[10px] uppercase tracking-widest text-[#94A3B8] font-semibold w-[14%]">Amount</th>
+                    <th className="px-6 py-4 text-[10px] uppercase tracking-widest text-[#94A3B8] font-semibold w-[18%]">Cycle Tracking</th>
+                    <th className="px-6 py-4 text-[10px] uppercase tracking-widest text-[#94A3B8] font-semibold w-[18%]">Description</th>
+                    <th className="px-6 py-4 text-[10px] uppercase tracking-widest text-[#94A3B8] font-semibold text-right w-[10%]">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-800/60">
-                  {templates.map(tpl => {
+                <tbody className="divide-y divide-white/[0.06]">
+                  {templates.map((tpl) => {
                     if (editingTemplateId === tpl.id) {
-                      const selectedCat = categories.find(c => c.name === editFormData.category);
+                      const selectedCat = categories.find((c) => c.name === editFormData.category);
                       return (
-                        <tr key={tpl.id} className="bg-gray-950/90">
+                        <tr key={tpl.id} className="bg-[#0B0F19]">
                           <td colSpan="6" className="p-4 sm:p-6">
-                            <div className="bg-[#090e1a] border border-purple-500/40 rounded-2xl p-6 shadow-2xl relative overflow-hidden">
-                              <div className="absolute top-0 right-0 w-64 h-64 bg-purple-500/10 rounded-full blur-[80px] pointer-events-none"></div>
-                              <div className="flex items-center gap-2 mb-4 relative z-10">
-                                <Bookmark className="w-4 h-4 text-purple-400" />
-                                <span className="text-xs font-black uppercase tracking-wider text-purple-300">Edit Template: {tpl.name}</span>
+                            <div className="bg-[#111622] border border-cyan-500/35 rounded-2xl p-5 space-y-4">
+                              <div className="flex items-center gap-2">
+                                <Bookmark className="w-4 h-4 text-cyan-400" />
+                                <span className="text-xs font-semibold uppercase tracking-wider text-cyan-300">
+                                  Edit Template: {tpl.name}
+                                </span>
                               </div>
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 relative z-10">
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div>
-                                  <label className="text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-1.5 block">Template Name</label>
-                                  <input type="text" value={editFormData.name} onChange={e => setEditFormData({...editFormData, name: e.target.value})} className="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500 font-bold" />
+                                  <label className="text-[11px] text-[#94A3B8] font-medium mb-1.5 block">Template Name</label>
+                                  <input
+                                    type="text"
+                                    value={editFormData.name}
+                                    onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
+                                    className="w-full h-10 bg-[#0B0F19] border border-white/[0.08] rounded-xl px-3.5 text-sm text-[#F8FAFC] focus:outline-none focus:border-[#3B82F6]"
+                                  />
                                 </div>
                                 <div>
-                                  <label className="text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-1.5 block">Amount (Optional)</label>
-                                  <input type="text" inputMode="decimal" value={editFormData.amount} onChange={e => setEditFormData({...editFormData, amount: e.target.value.replace(/[^0-9.]/g, '')})} className="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-2.5 text-sm text-purple-300 font-mono font-bold focus:outline-none focus:border-purple-500" placeholder="0.00" />
+                                  <label className="text-[11px] text-[#94A3B8] font-medium mb-1.5 block">Amount (Optional)</label>
+                                  <input
+                                    type="text"
+                                    inputMode="decimal"
+                                    value={editFormData.amount}
+                                    onChange={(e) =>
+                                      setEditFormData({ ...editFormData, amount: e.target.value.replace(/[^0-9.]/g, '') })
+                                    }
+                                    className="w-full h-10 bg-[#0B0F19] border border-white/[0.08] rounded-xl px-3.5 text-sm text-[#F8FAFC] tabular-nums font-semibold focus:outline-none focus:border-[#3B82F6]"
+                                    placeholder="0.00"
+                                  />
                                 </div>
                                 <div>
-                                  <label className="text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-1.5 block">Category</label>
-                                  <select value={editFormData.category} onChange={e => setEditFormData({...editFormData, category: e.target.value, subcategory: ''})} className="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500 font-medium [&>option]:bg-gray-950">
-                                    <option value="" disabled>Select Category</option>
-                                    {categories.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
-                                  </select>
+                                  <label className="text-[11px] text-[#94A3B8] font-medium mb-1.5 block">Category</label>
+                                  <SelectDropdown
+                                    value={editFormData.category}
+                                    onChange={(val) => setEditFormData({ ...editFormData, category: val, subcategory: '' })}
+                                    triggerClassName="bg-[#0B0F19]"
+                                    placeholder="Select Category"
+                                    options={categories.map((c) => ({ value: c.name, label: c.name }))}
+                                  />
                                 </div>
-                                {selectedCat && selectedCat.subcategories && selectedCat.subcategories.length > 0 ? (
+                                {selectedCat && selectedCat.subcategories?.length > 0 ? (
                                   <div>
-                                    <label className="text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-1.5 block">Subcategory</label>
-                                    <select value={editFormData.subcategory} onChange={e => setEditFormData({...editFormData, subcategory: e.target.value})} className="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500 font-medium [&>option]:bg-gray-950">
-                                      <option value="">General</option>
-                                      {selectedCat.subcategories.map(s => <option key={s} value={s}>{s}</option>)}
-                                    </select>
+                                    <label className="text-[11px] text-[#94A3B8] font-medium mb-1.5 block">Subcategory</label>
+                                    <SelectDropdown
+                                      value={editFormData.subcategory}
+                                      onChange={(val) => setEditFormData({ ...editFormData, subcategory: val })}
+                                      triggerClassName="bg-[#0B0F19]"
+                                      placeholder="General"
+                                      options={[
+                                        { value: '', label: 'General' },
+                                        ...selectedCat.subcategories.map((s) => ({ value: s, label: s })),
+                                      ]}
+                                    />
                                   </div>
                                 ) : (
                                   <div>
-                                    <label className="text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-1.5 block">Description (Optional)</label>
-                                    <input type="text" value={editFormData.description} onChange={e => setEditFormData({...editFormData, description: e.target.value})} className="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500" placeholder="e.g. Monthly Wifi Bill" />
-                                  </div>
-                                )}
-                                {selectedCat && selectedCat.subcategories && selectedCat.subcategories.length > 0 && (
-                                  <div className="md:col-span-2">
-                                    <label className="text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-1.5 block">Description (Optional)</label>
-                                    <input type="text" value={editFormData.description} onChange={e => setEditFormData({...editFormData, description: e.target.value})} className="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500" placeholder="e.g. Monthly Wifi Bill" />
+                                    <label className="text-[11px] text-[#94A3B8] font-medium mb-1.5 block">Description (Optional)</label>
+                                    <input
+                                      type="text"
+                                      value={editFormData.description}
+                                      onChange={(e) => setEditFormData({ ...editFormData, description: e.target.value })}
+                                      className="w-full h-10 bg-[#0B0F19] border border-white/[0.08] rounded-xl px-3.5 text-sm text-[#F8FAFC] focus:outline-none focus:border-[#3B82F6]"
+                                      placeholder="e.g. Monthly Wifi Bill"
+                                    />
                                   </div>
                                 )}
 
-                                {/* Cycle Tracking Settings */}
-                                <div className="md:col-span-2 bg-gray-950/80 p-4 rounded-xl border border-gray-800 mt-1">
-                                  <div className="flex items-center justify-between cursor-pointer py-1" onClick={() => setEditFormData({...editFormData, trackCycle: !editFormData.trackCycle})}>
+                                <div className="md:col-span-2 bg-[#0B0F19] p-4 rounded-xl border border-white/[0.06]">
+                                  <div
+                                    className="flex items-center justify-between cursor-pointer"
+                                    onClick={() => setEditFormData({ ...editFormData, trackCycle: !editFormData.trackCycle })}
+                                  >
                                     <div className="flex items-center gap-2.5">
-                                      <RotateCw className={`w-4 h-4 ${editFormData.trackCycle ? 'text-emerald-400' : 'text-gray-400'}`} />
+                                      <RotateCw className={`w-4 h-4 ${editFormData.trackCycle ? 'text-[#10B981]' : 'text-[#94A3B8]'}`} />
                                       <div>
-                                        <span className="text-xs font-bold text-gray-200">Track Renewal / Cycle</span>
-                                        <p className="text-[10px] text-gray-500">Show progress bar in Add Expense templates</p>
+                                        <span className="text-xs font-semibold text-[#F8FAFC]">Track Renewal / Cycle</span>
+                                        <p className="text-[10px] text-[#64748B]">Show progress bar in Add Expense templates</p>
                                       </div>
                                     </div>
-                                    <div className={`w-10 h-6 rounded-full p-1 transition-colors duration-200 ease-in-out shadow-inner ${editFormData.trackCycle ? 'bg-emerald-500' : 'bg-gray-800'}`}>
-                                      <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform duration-200 ease-in-out ${editFormData.trackCycle ? 'translate-x-4' : 'translate-x-0'}`}></div>
+                                    <div className={`w-10 h-6 rounded-full p-1 transition-colors ${editFormData.trackCycle ? 'bg-[#10B981]' : 'bg-[#161B26]'}`}>
+                                      <div className={`bg-white w-4 h-4 rounded-full transition-transform ${editFormData.trackCycle ? 'translate-x-4' : 'translate-x-0'}`} />
                                     </div>
                                   </div>
 
                                   {editFormData.trackCycle && (
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 mt-3 border-t border-gray-800 animate-in fade-in duration-200">
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 mt-3 border-t border-white/[0.06]">
                                       <div>
                                         <div className="flex items-center justify-between mb-1.5">
-                                          <label className="text-[10px] uppercase tracking-widest text-gray-400 font-bold">Cycle Period (Days)</label>
+                                          <label className="text-[11px] text-[#94A3B8] font-medium">Cycle Days</label>
                                           <div className="flex gap-1">
                                             {['7', '14', '30', '60'].map((d) => (
                                               <button
                                                 key={d}
                                                 type="button"
-                                                onClick={() => setEditFormData({...editFormData, cycleDays: d})}
-                                                className={`text-[9px] font-bold px-2 py-0.5 rounded-md transition-all ${editFormData.cycleDays === d ? 'bg-emerald-500 text-white shadow-sm' : 'bg-gray-800 text-gray-400 hover:text-white'}`}
+                                                onClick={() => setEditFormData({ ...editFormData, cycleDays: d })}
+                                                className={`text-[10px] font-medium px-1.5 py-0.5 rounded-md cursor-pointer ${
+                                                  editFormData.cycleDays === d
+                                                    ? 'bg-[#10B981] text-white'
+                                                    : 'bg-[#161B26] text-[#94A3B8] hover:text-[#F8FAFC]'
+                                                }`}
                                               >
                                                 {d}d
                                               </button>
                                             ))}
                                           </div>
                                         </div>
-                                        <input 
-                                          type="number" 
-                                          min="1" 
-                                          max="365" 
-                                          value={editFormData.cycleDays} 
-                                          onChange={e => setEditFormData({...editFormData, cycleDays: e.target.value})} 
-                                          className="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-2.5 text-sm text-white font-bold focus:outline-none focus:border-emerald-500" 
-                                          placeholder="30" 
+                                        <input
+                                          type="number"
+                                          min="1"
+                                          max="365"
+                                          value={editFormData.cycleDays}
+                                          onChange={(e) => setEditFormData({ ...editFormData, cycleDays: e.target.value })}
+                                          className="w-full h-10 bg-[#111622] border border-white/[0.08] rounded-xl px-3.5 text-sm text-[#F8FAFC] tabular-nums focus:outline-none focus:border-[#10B981]"
                                         />
                                       </div>
                                       <div>
-                                        <label className="text-[10px] uppercase tracking-widest text-gray-400 font-bold mb-1.5 block">Last Paid Date</label>
-                                        <DateTimePicker 
-                                          date={editFormData.lastPaidDate || new Date().toLocaleDateString('en-CA')} 
-                                          setDate={(newDate) => setEditFormData({...editFormData, lastPaidDate: newDate})} 
-                                          hideTime={true} 
+                                        <label className="text-[11px] text-[#94A3B8] font-medium mb-1.5 block">Last Paid Date</label>
+                                        <DateTimePicker
+                                          date={editFormData.lastPaidDate || new Date().toLocaleDateString('en-CA')}
+                                          setDate={(newDate) => setEditFormData({ ...editFormData, lastPaidDate: newDate })}
+                                          hideTime={true}
                                         />
                                       </div>
                                       <div>
                                         <div className="flex items-center justify-between mb-1.5">
-                                          <label className="text-[10px] uppercase tracking-widest text-gray-400 font-bold">Cycle Breaks</label>
+                                          <label className="text-[11px] text-[#94A3B8] font-medium">Cycle Breaks</label>
                                           {Number(editFormData.cycleBreakCount) > 0 && (
                                             <button
                                               type="button"
-                                              onClick={() => setEditFormData({...editFormData, cycleBreakCount: '0'})}
-                                              className="text-[9px] font-bold text-rose-400 hover:text-rose-300 underline cursor-pointer"
+                                              onClick={() => setEditFormData({ ...editFormData, cycleBreakCount: '0' })}
+                                              className="text-[10px] text-[#F43F5E] hover:underline cursor-pointer"
                                             >
-                                              Reset to 0
+                                              Reset
                                             </button>
                                           )}
                                         </div>
-                                        <input 
-                                          type="number" 
-                                          min="0" 
-                                          value={editFormData.cycleBreakCount} 
-                                          onChange={e => setEditFormData({...editFormData, cycleBreakCount: e.target.value})} 
-                                          className="w-full bg-gray-950 border border-gray-800 rounded-xl px-4 py-2.5 text-sm text-white font-bold focus:outline-none focus:border-emerald-500 font-mono" 
-                                          placeholder="0" 
+                                        <input
+                                          type="number"
+                                          min="0"
+                                          value={editFormData.cycleBreakCount}
+                                          onChange={(e) => setEditFormData({ ...editFormData, cycleBreakCount: e.target.value })}
+                                          className="w-full h-10 bg-[#111622] border border-white/[0.08] rounded-xl px-3.5 text-sm text-[#F8FAFC] tabular-nums focus:outline-none focus:border-[#10B981]"
                                         />
                                       </div>
                                     </div>
                                   )}
                                 </div>
                               </div>
-                              <div className="flex justify-end gap-3 pt-4 border-t border-gray-800 relative z-10">
-                                <button onClick={() => setEditingTemplateId(null)} className="px-5 py-2.5 bg-gray-900 hover:bg-gray-800 text-gray-300 rounded-xl text-xs font-bold uppercase tracking-wider transition-all border border-gray-800 cursor-pointer">Cancel</button>
-                                <button onClick={() => handleSaveEdit(tpl.id)} disabled={!editFormData.name.trim() || !editFormData.category} className="px-6 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all shadow-lg shadow-purple-900/30 disabled:opacity-40 cursor-pointer">Save Changes</button>
+                              <div className="flex justify-end gap-2 pt-3 border-t border-white/[0.06]">
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingTemplateId(null)}
+                                  className="h-9 px-4 bg-[#161B26] hover:bg-white/[0.08] text-[#CBD5E1] rounded-xl text-xs font-medium border border-white/[0.08] cursor-pointer"
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleSaveEdit(tpl.id)}
+                                  disabled={!editFormData.name.trim() || !editFormData.category}
+                                  className="h-9 px-5 bg-[#3B82F6] hover:bg-[#2563EB] text-white rounded-xl text-xs font-medium disabled:opacity-40 cursor-pointer"
+                                >
+                                  Save Changes
+                                </button>
                               </div>
                             </div>
                           </td>
@@ -518,53 +1103,69 @@ const SettingsTab = ({
                     }
 
                     return (
-                      <tr key={tpl.id} className="hover:bg-purple-600/[0.04] transition-colors group">
+                      <tr key={tpl.id} className="hover:bg-white/[0.02] transition-colors">
                         <td className="px-6 py-4 align-middle">
-                          <span className="font-black text-white text-sm">{tpl.name}</span>
+                          <span className="font-semibold text-[#F8FAFC] text-sm">{tpl.name}</span>
                         </td>
                         <td className="px-6 py-4 align-middle">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="bg-gray-900 border border-gray-800 px-2.5 py-1 rounded-xl text-xs font-semibold text-gray-300">{tpl.category}</span>
-                            {tpl.subcategory && <span className="bg-gray-900 border border-gray-800 px-2.5 py-1 rounded-xl text-xs font-medium text-gray-400">{tpl.subcategory}</span>}
+                            <span className="bg-[#161B26] border border-white/[0.06] px-2.5 py-1 rounded-lg text-xs font-medium text-[#CBD5E1]">
+                              {tpl.category}
+                            </span>
+                            {tpl.subcategory && (
+                              <span className="bg-white/[0.04] border border-white/[0.05] px-2.5 py-1 rounded-lg text-xs text-[#94A3B8]">
+                                {tpl.subcategory}
+                              </span>
+                            )}
                           </div>
                         </td>
                         <td className="px-6 py-4 align-middle">
                           {tpl.amount ? (
-                            <span className="text-purple-300 font-mono font-black text-sm bg-purple-950/30 px-2.5 py-1 rounded-lg border border-purple-500/20">Rs. {tpl.amount}</span>
+                            <span className="text-violet-300 font-semibold tabular-nums text-sm">
+                              Rs. {tpl.amount}
+                            </span>
                           ) : (
-                            <span className="text-gray-600 text-xs italic">-</span>
+                            <span className="text-[#64748B] text-xs">-</span>
                           )}
                         </td>
                         <td className="px-6 py-4 align-middle">
                           {tpl.trackCycle ? (
                             <div className="flex flex-col gap-1">
-                              <div className="inline-flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg text-xs text-emerald-400 font-bold w-fit">
+                              <span className="inline-flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg text-xs text-[#10B981] font-medium w-fit tabular-nums">
                                 <RotateCw className="w-3 h-3 shrink-0" />
-                                <span>{tpl.cycleDays || 30} days</span>
-                              </div>
+                                {tpl.cycleDays || 30} days
+                              </span>
                               {tpl.cycleBreakCount > 0 && (
-                                <span className="text-[10px] text-rose-400 font-bold flex items-center gap-1">
-                                  💔 {tpl.cycleBreakCount} break{tpl.cycleBreakCount > 1 ? 's' : ''}
+                                <span className="text-[10px] text-[#F43F5E] font-medium tabular-nums">
+                                  {tpl.cycleBreakCount} break{tpl.cycleBreakCount > 1 ? 's' : ''}
                                 </span>
                               )}
                             </div>
                           ) : (
-                            <span className="text-gray-600 text-xs">Off</span>
+                            <span className="text-[#64748B] text-xs">Off</span>
                           )}
                         </td>
                         <td className="px-6 py-4 align-middle">
-                          {(tpl.description || tpl.desc) ? (
-                            <span className="text-gray-400 text-xs font-medium">{tpl.description || tpl.desc}</span>
-                          ) : (
-                            <span className="text-gray-600 text-xs italic">-</span>
-                          )}
+                          <span className="text-[#94A3B8] text-xs">
+                            {tpl.description || tpl.desc || '-'}
+                          </span>
                         </td>
                         <td className="px-6 py-4 align-middle text-right">
                           <div className="flex justify-end gap-1">
-                            <button onClick={() => handleEditClick(tpl)} className="p-2 text-gray-400 hover:text-purple-400 hover:bg-purple-500/10 rounded-xl transition-all cursor-pointer" title="Edit Template">
+                            <button
+                              type="button"
+                              onClick={() => handleEditClick(tpl)}
+                              className="p-2 text-[#94A3B8] hover:text-[#60A5FA] hover:bg-blue-500/10 rounded-xl transition-colors cursor-pointer"
+                              title="Edit Template"
+                            >
                               <Edit2 className="w-4 h-4" />
                             </button>
-                            <button onClick={() => deleteTemplate(tpl.id)} className="p-2 text-gray-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-all cursor-pointer" title="Delete Template">
+                            <button
+                              type="button"
+                              onClick={() => deleteTemplate(tpl.id)}
+                              className="p-2 text-[#94A3B8] hover:text-[#F43F5E] hover:bg-rose-500/10 rounded-xl transition-colors cursor-pointer"
+                              title="Delete Template"
+                            >
                               <Trash2 className="w-4 h-4" />
                             </button>
                           </div>
@@ -576,9 +1177,94 @@ const SettingsTab = ({
               </table>
             </div>
           </div>
-          )}
-            </div>
-          )}
+        )}
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // SUB-VIEW 4: DATA & DIAGNOSTICS
+  // =========================================================================
+  return (
+    <div className="space-y-5">
+      {renderBackHeader(
+        'Data & Diagnostics',
+        'Check Supabase connection health, synced counts & manage PWA cache',
+        Database,
+        'bg-rose-500/15 border-rose-500/25 text-rose-300'
+      )}
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          { label: 'Transactions', value: transactions.length },
+          { label: 'Categories', value: categories.length },
+          { label: 'Templates', value: templates.length },
+          { label: 'Wallets', value: wallets.length },
+        ].map((item) => (
+          <div
+            key={item.label}
+            className="bg-[#111622] border border-white/[0.06] rounded-2xl p-4"
+          >
+            <p className="text-xs text-[#94A3B8]">{item.label}</p>
+            <p className="text-2xl font-semibold text-[#F8FAFC] tabular-nums mt-1">{item.value}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="bg-[#111622] border border-white/[0.06] rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div>
+            <h3 className="text-sm font-semibold text-[#F8FAFC]">Supabase Latency Check</h3>
+            <p className="text-xs text-[#94A3B8] mt-1">
+              Verify live database connectivity and measure query response time.
+            </p>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <span
+              className={cn(
+                'text-xs font-medium tabular-nums',
+                dbStatus === 'ok'
+                  ? 'text-[#10B981]'
+                  : dbStatus === 'error'
+                  ? 'text-[#F43F5E]'
+                  : 'text-[#64748B]'
+              )}
+            >
+              {dbStatus === 'ok'
+                ? `Connected · ${dbLatency} ms`
+                : dbStatus === 'error'
+                ? 'Connection failed'
+                : 'Not tested yet'}
+            </span>
+            <button
+              type="button"
+              onClick={handleTestDatabase}
+              disabled={isTestingDb}
+              className="h-9 px-4 rounded-xl bg-[#3B82F6] hover:bg-[#2563EB] text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw className={cn('w-3.5 h-3.5', isTestingDb && 'animate-spin')} />
+              Test Connection
+            </button>
+          </div>
+        </div>
+
+        <div className="bg-[#111622] border border-white/[0.06] rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div>
+            <h3 className="text-sm font-semibold text-[#F8FAFC]">PWA Browser Cache</h3>
+            <p className="text-xs text-[#94A3B8] mt-1">
+              Clear cached app shell &amp; service workers to pull the latest icons and updates.
+            </p>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs text-[#64748B]">Expense Tracker · v1.0</span>
+            <button
+              type="button"
+              onClick={handleClearCache}
+              className="h-9 px-4 rounded-xl bg-[#161B26] hover:bg-rose-500/15 border border-white/[0.08] hover:border-rose-500/30 text-xs font-medium text-[#CBD5E1] hover:text-rose-300 cursor-pointer"
+            >
+              Clear Cache &amp; Reload
+            </button>
+          </div>
         </div>
       </div>
     </div>

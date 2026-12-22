@@ -6,6 +6,7 @@ import {
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import DateTimePicker from '../components/ui/DateTimePicker';
+import SelectDropdown from '../components/ui/SelectDropdown';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const MoneyLentTab = ({
@@ -260,25 +261,25 @@ const MoneyLentTab = ({
     return (
       <div 
         key={group.id} 
-        className={`flex flex-col bg-gray-900/60 backdrop-blur-md rounded-[2rem] border ${
+        className={`flex flex-col bg-[#111622] rounded-2xl border ${
           isExpanded 
             ? (modalType === 'lend' ? (isBorrowed ? 'border-rose-500/60' : 'border-amber-500/50') : 'border-emerald-500/50') 
             : finalTheme.border
-        } shadow-lg ${isExpanded ? 'overflow-visible' : 'overflow-hidden'} relative group transition-colors duration-300`}
+        } ${isExpanded ? 'overflow-visible' : 'overflow-hidden'} relative group transition-colors duration-300`}
       >
         {/* Glow effect */}
-        <div className={`absolute top-0 right-0 w-32 h-32 ${finalTheme.glow} rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none`}></div>
+        
         
         <div className="p-5 flex-1 flex flex-col relative z-10">
           <div className="flex justify-between items-start mb-4">
             <div className="flex items-center gap-3">
-              <div className={`w-12 h-12 rounded-full flex items-center justify-center font-black text-lg ${finalTheme.avatarBg} ${finalTheme.avatarText} shadow-inner`}>
+              <div className={`w-12 h-12 rounded-full flex items-center justify-center font-semibold text-lg ${finalTheme.avatarBg} ${finalTheme.avatarText} `}>
                 {getInitials(group.name)}
               </div>
               <div>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <h3 className="font-bold text-white text-lg leading-tight truncate max-w-[120px] sm:max-w-[150px]">{group.name}</h3>
-                  <span className={`text-[9px] font-black uppercase px-1.5 py-0.5 rounded-full border ${finalTheme.badgeBg}`}>
+                  <span className={`text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded-full border ${finalTheme.badgeBg}`}>
                     {isBorrowed ? 'I OWE' : 'OWED TO ME'}
                   </span>
                 </div>
@@ -287,7 +288,7 @@ const MoneyLentTab = ({
             </div>
             <button 
               onClick={() => setHistoryGroup(group)} 
-              className="p-2 bg-gray-800/80 hover:bg-gray-700 rounded-full text-gray-400 hover:text-white transition-colors" 
+              className="p-2 bg-[#161B26] hover:bg-white/[0.08] rounded-full text-[#94A3B8] hover:text-white transition-colors" 
               title="View History"
             >
               <History className="w-4 h-4" />
@@ -297,20 +298,20 @@ const MoneyLentTab = ({
           <div className="mt-auto">
             <div className="flex justify-between items-end mb-2">
               <div className="flex flex-col">
-                <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">
+                <span className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest">
                   {isBorrowed ? 'Remaining Debt (You Owe)' : 'Total Owed to You'}
                 </span>
-                <span className={`text-2xl font-black ${isSettled ? 'text-emerald-400' : (isBorrowed ? 'text-rose-400' : 'text-white')}`}>
+                <span className={`text-2xl font-semibold ${isSettled ? 'text-emerald-400' : (isBorrowed ? 'text-rose-400' : 'text-white')}`}>
                   Rs. {formatLKR(totalRemaining)}
                 </span>
               </div>
             </div>
 
             {/* Progress Bar */}
-            <div className="w-full h-1.5 bg-gray-800/80 rounded-full overflow-hidden mt-3 mb-1">
+            <div className="w-full h-1.5 bg-[#161B26] rounded-full overflow-hidden mt-3 mb-1">
               <div className={`h-full ${finalTheme.progressBg} rounded-full transition-all duration-1000`} style={{ width: `${progress}%` }}></div>
             </div>
-            <div className="flex justify-between text-[10px] font-bold text-gray-500">
+            <div className="flex justify-between text-[10px] font-bold text-[#64748B]">
               <span>{isBorrowed ? 'Repaid' : 'Received'}: Rs. {formatLKR(totalPaid)}</span>
               <span>{isBorrowed ? 'Borrowed' : 'Lent'}: Rs. {formatLKR(totalAmount)}</span>
             </div>
@@ -319,15 +320,15 @@ const MoneyLentTab = ({
 
         {/* Action Buttons */}
         {!isSettled && (
-          <div className="flex border-t border-gray-800/80 bg-gray-900/40 relative z-20">
+          <div className="flex border-t border-white/[0.06] bg-[#161B26] relative z-20">
             {isBorrowed ? (
               <>
                 <button 
                   onClick={() => toggleInlineAction(group, 'lend')} 
-                  className={`flex-1 py-4 flex items-center justify-center gap-2 text-xs font-bold transition-colors uppercase tracking-widest border-r border-gray-800/80 ${
+                  className={`flex-1 py-4 flex items-center justify-center gap-2 text-xs font-bold transition-colors uppercase tracking-widest border-r border-white/[0.06] ${
                     isExpanded && modalType === 'lend' 
                       ? 'bg-rose-500/20 text-rose-400' 
-                      : 'text-rose-400/70 hover:text-rose-400 hover:bg-gray-800/60'
+                      : 'text-rose-400/70 hover:text-rose-400 hover:bg-[#161B26]'
                   }`}
                 >
                   <Plus className="w-4 h-4" /> Borrow More
@@ -337,7 +338,7 @@ const MoneyLentTab = ({
                   className={`flex-1 py-4 flex items-center justify-center gap-2 text-xs font-bold transition-colors uppercase tracking-widest ${
                     isExpanded && modalType === 'receive' 
                       ? 'bg-emerald-500/20 text-emerald-400' 
-                      : 'text-emerald-500/60 hover:text-emerald-400 hover:bg-gray-800/60'
+                      : 'text-emerald-500/60 hover:text-emerald-400 hover:bg-[#161B26]'
                   }`}
                 >
                   <Minus className="w-4 h-4" /> Pay Back
@@ -347,10 +348,10 @@ const MoneyLentTab = ({
               <>
                 <button 
                   onClick={() => toggleInlineAction(group, 'lend')} 
-                  className={`flex-1 py-4 flex items-center justify-center gap-2 text-xs font-bold transition-colors uppercase tracking-widest border-r border-gray-800/80 ${
+                  className={`flex-1 py-4 flex items-center justify-center gap-2 text-xs font-bold transition-colors uppercase tracking-widest border-r border-white/[0.06] ${
                     isExpanded && modalType === 'lend' 
                       ? 'bg-amber-500/20 text-amber-400' 
-                      : 'text-amber-500/60 hover:text-amber-400 hover:bg-gray-800/60'
+                      : 'text-amber-500/60 hover:text-amber-400 hover:bg-[#161B26]'
                   }`}
                 >
                   <Plus className="w-4 h-4" /> Lend
@@ -360,7 +361,7 @@ const MoneyLentTab = ({
                   className={`flex-1 py-4 flex items-center justify-center gap-2 text-xs font-bold transition-colors uppercase tracking-widest ${
                     isExpanded && modalType === 'receive' 
                       ? 'bg-emerald-500/20 text-emerald-400' 
-                      : 'text-emerald-500/60 hover:text-emerald-400 hover:bg-gray-800/60'
+                      : 'text-emerald-500/60 hover:text-emerald-400 hover:bg-[#161B26]'
                   }`}
                 >
                   <Minus className="w-4 h-4" /> Receive
@@ -378,11 +379,11 @@ const MoneyLentTab = ({
               animate={{ height: 'auto', opacity: 1 }} 
               exit={{ height: 0, opacity: 0 }} 
               transition={{ duration: 0.2 }}
-              className="border-t border-gray-800/80 bg-gray-950/80 relative z-30 rounded-b-[2rem] overflow-visible"
+              className="border-t border-white/[0.06] bg-[#0B0F19] relative z-30 rounded-b-[2rem] overflow-visible"
             >
               <form onSubmit={handleModalSubmit} className="p-4 space-y-3">
-                <div className={`relative bg-gray-900 rounded-xl border border-gray-800 transition-colors focus-within:border-${modalType === 'lend' ? (isBorrowed ? 'rose' : 'amber') : 'emerald'}-500`}>
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 font-bold text-xs">Rs.</span>
+                <div className={`relative bg-[#111622] rounded-xl border border-white/[0.06] transition-colors focus-within:border-${modalType === 'lend' ? (isBorrowed ? 'rose' : 'amber') : 'emerald'}-500`}>
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B] font-bold text-xs">Rs.</span>
                   <input 
                     type="number" 
                     step="0.01" 
@@ -390,29 +391,29 @@ const MoneyLentTab = ({
                     autoFocus 
                     value={modalAmount} 
                     onChange={(e) => setModalAmount(e.target.value)} 
-                    className="w-full h-[45px] bg-transparent pl-9 pr-3 text-sm font-black text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" 
+                    className="w-full h-[45px] bg-transparent pl-9 pr-3 text-sm font-semibold text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" 
                     placeholder="0.00" 
                   />
                 </div>
 
-                <div className="relative bg-gray-900 rounded-xl border border-gray-800 transition-colors">
+                <div className="relative bg-[#111622] rounded-xl border border-white/[0.06] transition-colors">
                   <input 
                     type="text" 
                     value={modalDescription} 
                     onChange={(e) => setModalDescription(e.target.value)} 
-                    className="w-full h-[40px] bg-transparent px-3 text-xs font-medium text-white focus:outline-none placeholder-gray-500" 
+                    className="w-full h-[40px] bg-transparent px-3 text-xs font-medium text-white focus:outline-none placeholder-[#64748B]" 
                     placeholder="Description (Optional)" 
                   />
                 </div>
 
                 <div className="flex flex-col gap-3">
                   <div className="w-full relative z-40">
-                    <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1 px-1 block">Date</span>
+                    <span className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider mb-1 px-1 block">Date</span>
                     <DateTimePicker date={modalDate} setDate={setModalDate} hideTime={true} />
                   </div>
                   {modalType === 'lend' && (
                     <div className="w-full relative z-30">
-                      <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1 px-1 block">Due Date (Optional)</span>
+                      <span className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider mb-1 px-1 block">Due Date (Optional)</span>
                       <DateTimePicker date={modalDueDate} setDate={setModalDueDate} hideTime={true} />
                     </div>
                   )}
@@ -420,10 +421,10 @@ const MoneyLentTab = ({
 
                 <button 
                   type="submit" 
-                  className={`w-full mt-1 h-[45px] text-xs font-black tracking-widest uppercase rounded-xl transition-all flex items-center justify-center gap-2 ${
+                  className={`w-full mt-1 h-[45px] text-xs font-semibold tracking-widest uppercase rounded-xl transition-all flex items-center justify-center gap-2 ${
                     modalType === 'lend' 
-                      ? (isBorrowed ? 'bg-rose-600 text-white hover:bg-rose-500 shadow-rose-900/30' : 'bg-amber-500 text-gray-900 hover:bg-amber-400') 
-                      : 'bg-emerald-500 text-gray-900 hover:bg-emerald-400'
+                      ? (isBorrowed ? 'bg-rose-600 text-white hover:bg-rose-500 ' : 'bg-amber-500 text-[#0B0F19] hover:bg-amber-400') 
+                      : 'bg-emerald-500 text-[#0B0F19] hover:bg-emerald-400'
                   }`}
                 >
                   {modalType === 'lend' 
@@ -445,88 +446,86 @@ const MoneyLentTab = ({
   };
 
   return (
-    <div className="w-[100vw] relative left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] pb-20 overflow-x-hidden">
-      <div className="px-4 md:px-8 py-4 w-full max-w-[1600px] mx-auto space-y-6">
+    <div className="space-y-5">
+      <div className="space-y-6">
         
         {/* 1. TOP DUAL SUMMARY TILES (LENT VS BORROWED) */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {/* Tile 1: Lent to Others */}
           <div 
             onClick={() => setActiveView('lent')} 
-            className={`cursor-pointer bg-gradient-to-br from-[#0f172a] to-[#020617] p-4 sm:p-5 rounded-[1.5rem] border ${
-              activeView === 'lent' ? 'border-blue-500 ring-2 ring-blue-500/30' : 'border-gray-800/80 hover:border-gray-700'
-            } shadow-xl relative overflow-hidden transition-all duration-300 group`}
+            className={`cursor-pointer bg-[#111622] p-4 sm:p-5 rounded-2xl border ${
+              activeView === 'lent' ? 'border-blue-500 ring-2 ring-blue-500/30' : 'border-white/[0.06] hover:border-white/[0.08]'
+            } relative overflow-hidden transition-all duration-300 group`}
           >
-            <div className="absolute top-0 right-0 w-28 h-28 bg-blue-500/10 rounded-full blur-2xl pointer-events-none"></div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
+              <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-widest flex items-center gap-1.5">
                 <ArrowUpRight className="w-3.5 h-3.5 text-blue-400" /> Lent to Others (Receivable)
               </span>
-              <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400">
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400">
                 {allGroups.filter(g => (g.debtType || 'lent') === 'lent' && g.status !== 'settled').length} Active
               </span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black text-white">
-              <span className="text-xs text-gray-500 font-semibold mr-1">Rs.</span>
+            <h2 className="text-xl sm:text-2xl font-semibold text-white">
+              <span className="text-xs text-[#64748B] font-semibold mr-1">Rs.</span>
               {formatLKR(totalLentPending)}
             </h2>
-            <p className="text-[11px] text-gray-500 mt-1">Money people owe you</p>
+            <p className="text-[11px] text-[#64748B] mt-1">Money people owe you</p>
           </div>
 
           {/* Tile 2: Borrowed by Me */}
           <div 
             onClick={() => setActiveView('borrowed')} 
-            className={`cursor-pointer bg-gradient-to-br from-[#0f172a] to-[#020617] p-4 sm:p-5 rounded-[1.5rem] border ${
-              activeView === 'borrowed' ? 'border-rose-500 ring-2 ring-rose-500/30' : 'border-gray-800/80 hover:border-gray-700'
-            } shadow-xl relative overflow-hidden transition-all duration-300 group`}
+            className={`cursor-pointer bg-[#111622] p-4 sm:p-5 rounded-2xl border ${
+              activeView === 'borrowed' ? 'border-rose-500 ring-2 ring-rose-500/30' : 'border-white/[0.06] hover:border-white/[0.08]'
+            } relative overflow-hidden transition-all duration-300 group`}
           >
-            <div className="absolute top-0 right-0 w-28 h-28 bg-rose-500/10 rounded-full blur-2xl pointer-events-none"></div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
+              <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-widest flex items-center gap-1.5">
                 <ArrowDownLeft className="w-3.5 h-3.5 text-rose-400" /> Borrowed from Others (Payable)
               </span>
-              <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-400">
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-400">
                 {allGroups.filter(g => g.debtType === 'borrowed' && g.status !== 'settled').length} Active
               </span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black text-rose-400">
-              <span className="text-xs text-gray-500 font-semibold mr-1">Rs.</span>
+            <h2 className="text-xl sm:text-2xl font-semibold text-rose-400">
+              <span className="text-xs text-[#64748B] font-semibold mr-1">Rs.</span>
               {formatLKR(totalBorrowedPending)}
             </h2>
-            <p className="text-[11px] text-gray-500 mt-1">Debts you have to pay back</p>
+            <p className="text-[11px] text-[#64748B] mt-1">Debts you have to pay back</p>
           </div>
 
           {/* Tile 3: Net Debt Position */}
-          <div className="bg-gradient-to-br from-[#0f172a] to-[#020617] p-4 sm:p-5 rounded-[1.5rem] border border-gray-800/80 shadow-xl relative overflow-hidden transition-all">
-            <div className={`absolute top-0 right-0 w-28 h-28 ${netDebtPosition >= 0 ? 'bg-emerald-500/10' : 'bg-orange-500/10'} rounded-full blur-2xl pointer-events-none`}></div>
+          <div className="bg-[#111622] p-4 sm:p-5 rounded-2xl border border-white/[0.06] relative overflow-hidden transition-all">
+            
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest flex items-center gap-1.5">
+              <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-widest flex items-center gap-1.5">
                 <Scale className="w-3.5 h-3.5 text-purple-400" /> Net Debt Position
               </span>
-              <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${netDebtPosition >= 0 ? 'bg-emerald-500/20 text-emerald-400' : 'bg-orange-500/20 text-orange-400'}`}>
+              <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${netDebtPosition >= 0 ? 'bg-emerald-500/20 text-emerald-400' : 'bg-orange-500/20 text-orange-400'}`}>
                 {netDebtPosition >= 0 ? 'Net Asset' : 'Net Debt'}
               </span>
             </div>
-            <h2 className={`text-xl sm:text-2xl font-black ${netDebtPosition >= 0 ? 'text-emerald-400' : 'text-orange-400'}`}>
-              <span className="text-xs text-gray-500 font-semibold mr-1">{netDebtPosition >= 0 ? '+' : '-'} Rs.</span>
+            <h2 className={`text-xl sm:text-2xl font-semibold ${netDebtPosition >= 0 ? 'text-emerald-400' : 'text-orange-400'}`}>
+              <span className="text-xs text-[#64748B] font-semibold mr-1">{netDebtPosition >= 0 ? '+' : '-'} Rs.</span>
               {formatLKR(Math.abs(netDebtPosition))}
             </h2>
-            <p className="text-[11px] text-gray-500 mt-1">
+            <p className="text-[11px] text-[#64748B] mt-1">
               {netDebtPosition >= 0 ? 'You are owed more than you owe' : 'You owe more than you are owed'}
             </p>
           </div>
         </div>
 
         {/* 2. FILTER TABS & QUICK ADD BAR */}
-        <div className="bg-gray-900/60 backdrop-blur-xl p-3 rounded-[1.25rem] border border-gray-800/80 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="bg-[#111622] p-3 rounded-2xl border border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-3">
           {/* Segment Selector */}
-          <div className="flex items-center bg-gray-950/80 p-1 rounded-xl border border-gray-800/80 w-full sm:w-auto">
+          <div className="flex items-center bg-[#0B0F19] p-1 rounded-xl border border-white/[0.06] w-full sm:w-auto">
             <button
               onClick={() => setActiveView('lent')}
               className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${
                 activeView === 'lent'
-                  ? 'bg-blue-600 text-white shadow-lg shadow-blue-900/30'
-                  : 'text-gray-400 hover:text-white hover:bg-gray-800/50'
+                  ? 'bg-blue-600 text-white '
+                  : 'text-[#94A3B8] hover:text-white hover:bg-[#161B26]'
               }`}
             >
               <ArrowUpRight className="w-3.5 h-3.5 text-blue-300" /> Lent to Others
@@ -535,8 +534,8 @@ const MoneyLentTab = ({
               onClick={() => setActiveView('borrowed')}
               className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${
                 activeView === 'borrowed'
-                  ? 'bg-rose-600 text-white shadow-lg shadow-rose-900/30'
-                  : 'text-gray-400 hover:text-white hover:bg-gray-800/50'
+                  ? 'bg-rose-600 text-white '
+                  : 'text-[#94A3B8] hover:text-white hover:bg-[#161B26]'
               }`}
             >
               <ArrowDownLeft className="w-3.5 h-3.5 text-rose-300" /> Borrowed by Me
@@ -545,8 +544,8 @@ const MoneyLentTab = ({
               onClick={() => setActiveView('all')}
               className={`flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${
                 activeView === 'all'
-                  ? 'bg-gray-800 text-white shadow-lg'
-                  : 'text-gray-400 hover:text-white hover:bg-gray-800/50'
+                  ? 'bg-[#161B26] text-white shadow-lg'
+                  : 'text-[#94A3B8] hover:text-white hover:bg-[#161B26]'
               }`}
             >
               All Records
@@ -560,7 +559,7 @@ const MoneyLentTab = ({
                 setFormDebtType(activeView === 'borrowed' ? 'borrowed' : 'lent');
                 setShowAddBorrower(!showAddBorrower);
               }}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 text-xs font-bold bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-gray-950 px-4 py-2.5 rounded-xl shadow-lg shadow-amber-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
+              className="w-full sm:w-auto flex items-center justify-center gap-2 text-xs font-bold bg-[#3B82F6] hover:bg-[#2563EB] text-white text-[#0B0F19] px-4 py-2.5 rounded-xl  hover:scale-[1.02] active:scale-[0.98] transition-all"
             >
               <UserPlus className="w-4 h-4" />
               <span>{showAddBorrower ? 'Close Form' : '+ Add Lent / Borrowed Record'}</span>
@@ -579,19 +578,19 @@ const MoneyLentTab = ({
               transition={{ duration: 0.2 }}
               className="relative z-40 overflow-visible"
             >
-              <div className="bg-gray-900/90 backdrop-blur-xl p-5 sm:p-6 rounded-[1.5rem] border border-gray-800/80 shadow-2xl relative z-40 overflow-visible">
+              <div className="bg-[#111622] p-5 sm:p-6 rounded-2xl border border-white/[0.06] relative z-40 overflow-visible">
                 {/* Form Mode Selector: I Lent vs I Borrowed */}
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-5 pb-4 border-b border-gray-800/60">
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-5 pb-4 border-b border-white/[0.06]">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">Choose Type:</span>
-                    <div className="flex bg-gray-950 p-1 rounded-xl border border-gray-800">
+                    <span className="text-xs font-bold text-[#94A3B8] uppercase tracking-wider">Choose Type:</span>
+                    <div className="flex bg-[#0B0F19] p-1 rounded-xl border border-white/[0.06]">
                       <button
                         type="button"
                         onClick={() => openAddFormWithMode('lent')}
                         className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                           formDebtType === 'lent'
-                            ? 'bg-amber-500 text-gray-950 shadow-md'
-                            : 'text-gray-400 hover:text-white'
+                            ? 'bg-amber-500 text-[#0B0F19] '
+                            : 'text-[#94A3B8] hover:text-white'
                         }`}
                       >
                         <ArrowUpRight className="w-3.5 h-3.5" /> I Lent Money (මම දුන්නා)
@@ -601,8 +600,8 @@ const MoneyLentTab = ({
                         onClick={() => openAddFormWithMode('borrowed')}
                         className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
                           formDebtType === 'borrowed'
-                            ? 'bg-rose-600 text-white shadow-md'
-                            : 'text-gray-400 hover:text-white'
+                            ? 'bg-rose-600 text-white '
+                            : 'text-[#94A3B8] hover:text-white'
                         }`}
                       >
                         <ArrowDownLeft className="w-3.5 h-3.5" /> I Borrowed Money (මම ගත්තා)
@@ -619,16 +618,16 @@ const MoneyLentTab = ({
                 <form onSubmit={handleAddSubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
                   {/* Name */}
                   <div className="sm:col-span-2 lg:col-span-2 space-y-1">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-1">
+                    <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider px-1">
                       {formDebtType === 'borrowed' ? 'Lender / Person Name' : 'Borrower / Recipient Name'}
                     </span>
-                    <div className="relative bg-gray-950/80 rounded-xl border border-gray-700/80 focus-within:border-amber-500 transition-all shadow-inner">
+                    <div className="relative bg-[#0B0F19] rounded-xl border border-white/[0.08] focus-within:border-amber-500 transition-all ">
                       <input 
                         type="text" 
                         required 
                         value={lentName} 
                         onChange={(e) => setLentName(e.target.value)} 
-                        className="w-full h-[42px] bg-transparent px-4 text-sm font-bold text-white focus:outline-none placeholder-gray-500" 
+                        className="w-full h-[42px] bg-transparent px-4 text-sm font-bold text-white focus:outline-none placeholder-[#64748B]" 
                         placeholder={formDebtType === 'borrowed' ? "e.g. Kasun (Friend) or BOC Bank" : "e.g. Nimal or Sahan"} 
                       />
                     </div>
@@ -636,32 +635,30 @@ const MoneyLentTab = ({
 
                   {/* Relationship / Category */}
                   <div className="space-y-1">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-1">Relationship</span>
-                    <div className="relative bg-gray-950/80 rounded-xl border border-gray-700/80 focus-within:border-amber-500 transition-all shadow-inner">
-                      <select 
-                        required 
-                        value={lentType} 
-                        onChange={(e) => setLentType(e.target.value)} 
-                        className="w-full h-[42px] bg-transparent px-4 text-sm font-bold text-white focus:outline-none appearance-none"
-                      >
-                        <option value="" disabled className="bg-gray-900 text-gray-500">Relationship</option>
-                        <option value="Friend" className="bg-gray-900">Friend</option>
-                        <option value="Family" className="bg-gray-900">Family</option>
-                        <option value="Mother" className="bg-gray-900">Mother</option>
-                        <option value="Father" className="bg-gray-900">Father</option>
-                        <option value="Brother" className="bg-gray-900">Brother</option>
-                        <option value="Sister" className="bg-gray-900">Sister</option>
-                        <option value="Bank" className="bg-gray-900">Bank / Institution</option>
-                        <option value="Other" className="bg-gray-900">Other</option>
-                      </select>
-                    </div>
+                    <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider px-1">Relationship</span>
+                    <SelectDropdown
+                      value={lentType}
+                      onChange={setLentType}
+                      triggerClassName="bg-[#0B0F19] h-[42px]"
+                      placeholder="Relationship"
+                      options={[
+                        { value: 'Friend', label: 'Friend' },
+                        { value: 'Family', label: 'Family' },
+                        { value: 'Mother', label: 'Mother' },
+                        { value: 'Father', label: 'Father' },
+                        { value: 'Brother', label: 'Brother' },
+                        { value: 'Sister', label: 'Sister' },
+                        { value: 'Bank', label: 'Bank / Institution' },
+                        { value: 'Other', label: 'Other' },
+                      ]}
+                    />
                   </div>
 
                   {/* Amount */}
                   <div className="space-y-1">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-1">Amount</span>
-                    <div className="relative bg-gray-950/80 rounded-xl border border-gray-700/80 focus-within:border-amber-500 transition-all shadow-inner">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 font-bold text-xs">Rs.</span>
+                    <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider px-1">Amount</span>
+                    <div className="relative bg-[#0B0F19] rounded-xl border border-white/[0.08] focus-within:border-amber-500 transition-all ">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B] font-bold text-xs">Rs.</span>
                       <input 
                         type="number" 
                         step="0.01" 
@@ -676,13 +673,13 @@ const MoneyLentTab = ({
 
                   {/* Description */}
                   <div className="space-y-1">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-1">Description</span>
-                    <div className="relative bg-gray-950/80 rounded-xl border border-gray-700/80 focus-within:border-amber-500 transition-all shadow-inner">
+                    <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider px-1">Description</span>
+                    <div className="relative bg-[#0B0F19] rounded-xl border border-white/[0.08] focus-within:border-amber-500 transition-all ">
                       <input 
                         type="text" 
                         value={lentDescription} 
                         onChange={(e) => setLentDescription(e.target.value)} 
-                        className="w-full h-[42px] bg-transparent px-4 text-sm font-medium text-white focus:outline-none placeholder-gray-500" 
+                        className="w-full h-[42px] bg-transparent px-4 text-sm font-medium text-white focus:outline-none placeholder-[#64748B]" 
                         placeholder="Optional description" 
                       />
                     </div>
@@ -690,7 +687,7 @@ const MoneyLentTab = ({
 
                   {/* Date Picker */}
                   <div className="space-y-1 relative z-50">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider px-1">Date</span>
+                    <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider px-1">Date</span>
                     <DateTimePicker date={lentDate} setDate={setLentDate} hideTime={true} />
                   </div>
 
@@ -699,16 +696,16 @@ const MoneyLentTab = ({
                     <button 
                       type="button" 
                       onClick={() => setShowAddBorrower(false)} 
-                      className="px-4 py-2.5 rounded-xl border border-gray-700 text-xs font-bold text-gray-400 hover:text-white hover:bg-gray-800 transition-all"
+                      className="px-4 py-2.5 rounded-xl border border-white/[0.08] text-xs font-bold text-[#94A3B8] hover:text-white hover:bg-white/[0.05] transition-all"
                     >
                       Cancel
                     </button>
                     <button 
                       type="submit" 
-                      className={`px-6 py-2.5 rounded-xl text-xs font-black tracking-wider uppercase transition-all flex items-center gap-2 shadow-lg ${
+                      className={`px-6 py-2.5 rounded-xl text-xs font-semibold tracking-wider uppercase transition-all flex items-center gap-2 ${
                         formDebtType === 'borrowed'
-                          ? 'bg-gradient-to-r from-rose-600 to-rose-500 text-white shadow-rose-900/40 hover:bg-rose-500'
-                          : 'bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-gray-950 shadow-amber-500/20 hover:scale-[1.01]'
+                          ? 'bg-[#F43F5E] hover:bg-[#E11D48] text-white  hover:bg-rose-500'
+                          : 'bg-[#3B82F6] hover:bg-[#2563EB] text-white text-[#0B0F19]  hover:scale-[1.01]'
                       }`}
                     >
                       <UserPlus className="w-4 h-4" />
@@ -724,12 +721,12 @@ const MoneyLentTab = ({
         {/* 4. ACTIVE LEDGERS GRID */}
         <div>
           <div className="flex items-center justify-between mb-4 px-1">
-            <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2">
+            <h3 className="text-xs font-bold text-[#94A3B8] uppercase tracking-widest flex items-center gap-2">
               <Handshake className="w-4 h-4 text-blue-400" />
               {activeView === 'lent' && 'Active Lent Records (Owed To You)'}
               {activeView === 'borrowed' && 'Active Borrowed Debts (You Owe)'}
               {activeView === 'all' && 'All Active Records'}
-              <span className="ml-1 text-[11px] font-black text-white px-2 py-0.5 rounded-full bg-gray-800">
+              <span className="ml-1 text-[11px] font-semibold text-white px-2 py-0.5 rounded-full bg-[#161B26]">
                 {activeGroups.length}
               </span>
             </h3>
@@ -740,12 +737,12 @@ const MoneyLentTab = ({
               {activeGroups.map(group => renderCard(group, false))}
             </div>
           ) : (
-            <div className="text-center bg-gray-950/30 py-16 rounded-[2rem] border border-gray-800 border-dashed mb-8 mx-2 sm:mx-0">
-               <Users className="w-12 h-12 text-gray-600 mx-auto mb-4" />
-               <p className="text-gray-400 font-bold mb-1">
+            <div className="text-center bg-[#0B0F19] py-16 rounded-2xl border border-white/[0.06] border-dashed mb-8 mx-2 sm:mx-0">
+               <Users className="w-12 h-12 text-[#64748B] mx-auto mb-4" />
+               <p className="text-[#94A3B8] font-bold mb-1">
                  {activeView === 'borrowed' ? 'No active borrowed debts!' : 'No active borrowers!'}
                </p>
-               <p className="text-gray-600 text-xs">
+               <p className="text-[#64748B] text-xs">
                  {activeView === 'borrowed' ? 'You have cleared all your personal borrowings.' : "You're all settled up with everyone!"}
                </p>
             </div>
@@ -754,9 +751,9 @@ const MoneyLentTab = ({
 
         {/* 5. SETTLED ACCOUNTS GRID */}
         {settledGroups.length > 0 && (
-          <div className="pt-4 border-t border-gray-800/80">
+          <div className="pt-4 border-t border-white/[0.06]">
             <div className="flex justify-between items-center mb-4 px-2">
-              <h3 className="text-xs font-bold text-gray-500 uppercase tracking-widest flex items-center gap-2">
+              <h3 className="text-xs font-bold text-[#64748B] uppercase tracking-widest flex items-center gap-2">
                 <CreditCard className="w-4 h-4 text-emerald-500" /> SETTLED ACCOUNTS ({settledGroups.length})
               </h3>
               <button 
@@ -783,30 +780,30 @@ const MoneyLentTab = ({
             <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setHistoryGroup(null)}></div>
             <motion.div 
               initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="bg-gray-900 border-t sm:border border-gray-700/50 w-full max-w-lg rounded-t-[2rem] sm:rounded-[2rem] p-6 sm:p-8 shadow-2xl relative z-10 max-h-[90vh] flex flex-col"
+              className="bg-[#111622] border-t sm:border border-white/[0.08] w-full max-w-lg rounded-t-[2rem] sm:rounded-2xl p-6 sm:p-8 relative z-10 max-h-[90vh] flex flex-col"
             >
-              <button onClick={() => setHistoryGroup(null)} className="absolute top-6 right-6 p-2 bg-gray-800/80 rounded-full text-gray-400 hover:text-white z-10">
+              <button onClick={() => setHistoryGroup(null)} className="absolute top-6 right-6 p-2 bg-[#161B26] rounded-full text-[#94A3B8] hover:text-white z-10">
                 <X className="w-5 h-5"/>
               </button>
               
               <div className="flex items-center justify-between mb-6 pr-8 gap-4">
                 <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 rounded-full flex shrink-0 items-center justify-center font-black text-lg ${
-                    historyGroup.debtType === 'borrowed' ? 'bg-rose-500/20 text-rose-400' : 'bg-gray-800 text-white'
-                  } shadow-inner`}>
+                  <div className={`w-12 h-12 rounded-full flex shrink-0 items-center justify-center font-semibold text-lg ${
+                    historyGroup.debtType === 'borrowed' ? 'bg-rose-500/20 text-rose-400' : 'bg-[#161B26] text-white'
+                  } `}>
                     {getInitials(historyGroup.name)}
                   </div>
                   <div>
-                    <h2 className="text-xl font-black text-white leading-tight truncate max-w-[150px] sm:max-w-[200px]">
+                    <h2 className="text-xl font-semibold text-white leading-tight truncate max-w-[150px] sm:max-w-[200px]">
                       {historyGroup.name}'s History
                     </h2>
                     <div className="flex items-center gap-2 mt-0.5">
-                      <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
+                      <span className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full ${
                         historyGroup.debtType === 'borrowed' ? 'bg-rose-500/20 text-rose-300' : 'bg-blue-500/20 text-blue-300'
                       }`}>
                         {historyGroup.debtType === 'borrowed' ? 'Borrowed Debt' : 'Money Lent'}
                       </span>
-                      <span className={`text-xs font-bold uppercase tracking-wider ${historyGroup.status === 'settled' ? 'text-emerald-500' : 'text-gray-400'}`}>
+                      <span className={`text-xs font-bold uppercase tracking-wider ${historyGroup.status === 'settled' ? 'text-emerald-500' : 'text-[#94A3B8]'}`}>
                         {historyGroup.status === 'settled' ? 'Settled' : 'Active'}
                       </span>
                     </div>
@@ -814,7 +811,7 @@ const MoneyLentTab = ({
                 </div>
                 <button 
                   onClick={handleDownloadPDF} 
-                  className="p-2.5 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 rounded-xl transition-colors shrink-0 shadow-inner"
+                  className="p-2.5 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 rounded-xl transition-colors shrink-0 "
                   title="Download as PDF"
                 >
                   <Download className="w-5 h-5" />
@@ -822,13 +819,13 @@ const MoneyLentTab = ({
               </div>
               
               <div className="flex-1 overflow-y-auto custom-scrollbar pr-2 relative">
-                <div className="absolute left-[15px] top-0 bottom-0 w-[2px] bg-gray-800/50"></div>
+                <div className="absolute left-[15px] top-0 bottom-0 w-[2px] bg-[#161B26]"></div>
                 {(() => {
                   const isBorrowed = historyGroup.debtType === 'borrowed';
                   const history = historyGroup.history ? [...historyGroup.history] : [];
                   history.sort((a, b) => new Date(b.date) - new Date(a.date));
 
-                  if (history.length === 0) return <p className="text-gray-500 italic ml-8">No history found.</p>;
+                  if (history.length === 0) return <p className="text-[#64748B] ml-8">No history found.</p>;
 
                   return history.map((item, i) => {
                     const dateObj = new Date(item.date);
@@ -836,13 +833,13 @@ const MoneyLentTab = ({
 
                     return (
                       <div key={item.id || i} className="relative pl-10 py-1.5 group">
-                        <div className={`absolute left-[10px] top-[50%] -translate-y-1/2 w-3 h-3 rounded-full border-2 border-gray-900 z-10 ${
+                        <div className={`absolute left-[10px] top-[50%] -translate-y-1/2 w-3 h-3 rounded-full border-2 border-[#111622] z-10 ${
                           isBorrow ? (isBorrowed ? 'bg-rose-500' : 'bg-amber-500') : 'bg-emerald-500'
                         }`}></div>
-                        <div className="bg-gray-800/40 rounded-xl px-4 py-2.5 border border-gray-800 hover:bg-gray-800/60 transition-colors flex flex-row items-center justify-between gap-3">
+                        <div className="bg-[#161B26] rounded-xl px-4 py-2.5 border border-white/[0.06] hover:bg-[#161B26] transition-colors flex flex-row items-center justify-between gap-3">
                           
                           <div className="flex items-center gap-3 overflow-hidden">
-                            <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest shrink-0">
+                            <span className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest shrink-0">
                               {dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                             </span>
                             <span className="text-xs sm:text-sm font-medium text-white truncate">
@@ -851,14 +848,14 @@ const MoneyLentTab = ({
                                 : (item.description || (isBorrowed ? 'Repaid' : 'Payment'))}
                             </span>
                             {isBorrow && item.dueDate && (
-                              <span className="text-[10px] text-gray-600 hidden sm:inline whitespace-nowrap">
+                              <span className="text-[10px] text-[#64748B] hidden sm:inline whitespace-nowrap">
                                 Due: {new Date(item.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                               </span>
                             )}
                           </div>
 
                           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                            <span className={`text-sm font-black ${
+                            <span className={`text-sm font-semibold ${
                               isBorrow 
                                 ? (isBorrowed ? 'text-rose-400' : 'text-amber-400') 
                                 : 'text-emerald-400'
@@ -867,7 +864,7 @@ const MoneyLentTab = ({
                             </span>
                             <button 
                               onClick={() => { handleDeleteLentHistoryEntry(historyGroup.id, item.id); }}
-                              className="opacity-0 group-hover:opacity-100 p-1.5 text-gray-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all"
+                              className="opacity-0 group-hover:opacity-100 p-1.5 text-[#64748B] hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all"
                             >
                               <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                             </button>

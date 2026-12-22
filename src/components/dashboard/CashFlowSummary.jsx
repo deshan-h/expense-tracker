@@ -66,7 +66,7 @@ export default function CashFlowSummary({ formatCompact }) {
 
 
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.1 }} transition={{ duration: 0.5, delay: 0.2 }} className="lg:col-span-4 bg-[#0b1120] p-6 rounded-[1.5rem] border border-gray-800/80 shadow-xl relative overflow-hidden flex flex-col justify-center">
+    <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.1 }} transition={{ duration: 0.5, delay: 0.2 }} className="lg:col-span-4 bg-[#111622] p-6 rounded-2xl border border-white/[0.06]  relative overflow-hidden flex flex-col justify-center">
       <div className="flex justify-between items-center w-full mb-6">
         <h3 className="text-xs font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2">
           <Activity className="w-4 h-4 text-purple-400" /> SUMMARY
@@ -79,13 +79,13 @@ export default function CashFlowSummary({ formatCompact }) {
         <div className="w-full flex flex-col gap-2">
           <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Today</span>
           <div className="flex items-center gap-3">
-            <div className="flex-1 h-2 bg-gray-800/60 rounded-full overflow-hidden border border-gray-700/30">
+            <div className="flex-1 h-2 bg-gray-800/60 rounded-full overflow-hidden border border-white/[0.08]">
               <div className="h-full bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-full" style={{ width: `${(todayIncome / Math.max(todayIncome, todayExpenses, 1)) * 100}%` }}></div>
             </div>
             <span className="text-emerald-400 text-[10px] font-black w-12 text-right">{formatCompact(todayIncome)}</span>
           </div>
           <div className="flex items-center gap-3">
-            <div className="flex-1 h-2 bg-gray-800/60 rounded-full overflow-hidden border border-gray-700/30">
+            <div className="flex-1 h-2 bg-gray-800/60 rounded-full overflow-hidden border border-white/[0.08]">
               <div className="h-full bg-gradient-to-r from-red-600 to-red-400 rounded-full" style={{ width: `${(todayExpenses / Math.max(todayIncome, todayExpenses, 1)) * 100}%` }}></div>
             </div>
             <span className="text-red-400 text-[10px] font-black w-12 text-right">{formatCompact(todayExpenses)}</span>
@@ -96,13 +96,13 @@ export default function CashFlowSummary({ formatCompact }) {
         <div className="w-full flex flex-col gap-2">
           <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">This Week</span>
           <div className="flex items-center gap-3">
-            <div className="flex-1 h-2 bg-gray-800/60 rounded-full overflow-hidden border border-gray-700/30">
+            <div className="flex-1 h-2 bg-gray-800/60 rounded-full overflow-hidden border border-white/[0.08]">
               <div className="h-full bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-full" style={{ width: `${(thisWeekIncome / Math.max(thisWeekIncome, thisWeekExpense, 1)) * 100}%` }}></div>
             </div>
             <span className="text-emerald-400 text-[10px] font-black w-12 text-right">{formatCompact(thisWeekIncome)}</span>
           </div>
           <div className="flex items-center gap-3">
-            <div className="flex-1 h-2 bg-gray-800/60 rounded-full overflow-hidden border border-gray-700/30">
+            <div className="flex-1 h-2 bg-gray-800/60 rounded-full overflow-hidden border border-white/[0.08]">
               <div className="h-full bg-gradient-to-r from-red-600 to-red-400 rounded-full" style={{ width: `${(thisWeekExpense / Math.max(thisWeekIncome, thisWeekExpense, 1)) * 100}%` }}></div>
             </div>
             <span className="text-red-400 text-[10px] font-black w-12 text-right">{formatCompact(thisWeekExpense)}</span>
@@ -113,13 +113,13 @@ export default function CashFlowSummary({ formatCompact }) {
         <div className="w-full flex flex-col gap-2">
           <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">This Month</span>
           <div className="flex items-center gap-3">
-            <div className="flex-1 h-2 bg-gray-800/60 rounded-full overflow-hidden border border-gray-700/30">
+            <div className="flex-1 h-2 bg-gray-800/60 rounded-full overflow-hidden border border-white/[0.08]">
               <div className="h-full bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-full" style={{ width: `${(thisMonthIncome / Math.max(thisMonthIncome, thisMonthExpenses, 1)) * 100}%` }}></div>
             </div>
             <span className="text-emerald-400 text-[10px] font-black w-12 text-right">{formatCompact(thisMonthIncome)}</span>
           </div>
           <div className="flex items-center gap-3">
-            <div className="flex-1 h-2 bg-gray-800/60 rounded-full overflow-hidden border border-gray-700/30">
+            <div className="flex-1 h-2 bg-gray-800/60 rounded-full overflow-hidden border border-white/[0.08]">
               <div className="h-full bg-gradient-to-r from-red-600 to-red-400 rounded-full" style={{ width: `${(thisMonthExpenses / Math.max(thisMonthIncome, thisMonthExpenses, 1)) * 100}%` }}></div>
             </div>
             <span className="text-red-400 text-[10px] font-black w-12 text-right">{formatCompact(thisMonthExpenses)}</span>
@@ -130,13 +130,13 @@ export default function CashFlowSummary({ formatCompact }) {
         <div className="w-full flex flex-col gap-2">
           <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">This Year</span>
           <div className="flex items-center gap-3">
-            <div className="flex-1 h-2 bg-gray-800/60 rounded-full overflow-hidden border border-gray-700/30">
+            <div className="flex-1 h-2 bg-gray-800/60 rounded-full overflow-hidden border border-white/[0.08]">
               <div className="h-full bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-full" style={{ width: `${(thisYearIncome / Math.max(thisYearIncome, thisYearExpenses, 1)) * 100}%` }}></div>
             </div>
             <span className="text-emerald-400 text-[10px] font-black w-12 text-right">{formatCompact(thisYearIncome)}</span>
           </div>
           <div className="flex items-center gap-3">
-            <div className="flex-1 h-2 bg-gray-800/60 rounded-full overflow-hidden border border-gray-700/30">
+            <div className="flex-1 h-2 bg-gray-800/60 rounded-full overflow-hidden border border-white/[0.08]">
               <div className="h-full bg-gradient-to-r from-red-600 to-red-400 rounded-full" style={{ width: `${(thisYearExpenses / Math.max(thisYearIncome, thisYearExpenses, 1)) * 100}%` }}></div>
             </div>
             <span className="text-red-400 text-[10px] font-black w-12 text-right">{formatCompact(thisYearExpenses)}</span>

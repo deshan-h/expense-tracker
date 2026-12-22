@@ -2,9 +2,36 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../supabase';
 import toast from 'react-hot-toast';
 import { playSuccessSound, playErrorSound } from '../utils/sounds';
+import { readCache, writeCache } from '../utils/cache';
+
+const formatLent = (r) => {
+  const txObj =
+    r.transactions && !Array.isArray(r.transactions) && typeof r.transactions === 'object'
+      ? r.transactions
+      : { totalPaid: 0, history: Array.isArray(r.transactions) ? r.transactions : [] };
+
+  return {
+    ...r,
+    type: r.relationship || 'Other',
+    debtType: r.debt_type || 'lent',
+    totalAmount: parseFloat(r.lent_amount || 0),
+    totalPaid: parseFloat(txObj.totalPaid || 0),
+    history: txObj.history || [],
+    status: r.status || 'pending',
+  };
+};
 
 export const useLentMoney = (user) => {
-  const [lentMoney, setLentMoney] = useState([]);
+  const userId = user?.id || null;
+  const [lentMoney, setLentMoney] = useState(() =>
+    userId ? readCache('lent_money', userId, []) : []
+  );
+
+  useEffect(() => {
+    if (userId) {
+      writeCache('lent_money', userId, lentMoney);
+    }
+  }, [lentMoney, userId]);
 
   const fetchLentMoney = useCallback(async () => {
     if (!user) {
@@ -21,25 +48,12 @@ export const useLentMoney = (user) => {
       if (error) throw error;
 
       if (data) {
-        const formatted = data.map(r => {
-          const txObj = (r.transactions && !Array.isArray(r.transactions) && typeof r.transactions === 'object')
-            ? r.transactions
-            : { totalPaid: 0, history: Array.isArray(r.transactions) ? r.transactions : [] };
-
-          return {
-            ...r,
-            type: r.relationship || 'Other',
-            debtType: r.debt_type || 'lent',
-            totalAmount: parseFloat(r.lent_amount || 0),
-            totalPaid: parseFloat(txObj.totalPaid || 0),
-            history: txObj.history || [],
-            status: r.status || 'pending'
-          };
-        });
+        const formatted = data.map(formatLent);
         setLentMoney(formatted);
+        writeCache('lent_money', user.id, formatted);
       }
     } catch (err) {
-      console.error("Error fetching lent money:", err);
+      console.error('Error fetching lent money:', err);
     }
   }, [user]);
 
@@ -50,9 +64,29 @@ export const useLentMoney = (user) => {
 
     const channel = supabase
       .channel('lent-money-channel')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'lent_money' }, () => {
-        fetchLentMoney();
-      })
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'lent_money' },
+        (payload) => {
+          if (payload.eventType === 'DELETE') {
+            const deletedId = payload.old?.id;
+            if (deletedId) {
+              setLentMoney((prev) => prev.filter((r) => r.id !== deletedId));
+            }
+            return;
+          }
+
+          if (payload.new) {
+            const formatted = formatLent(payload.new);
+            setLentMoney((prev) => {
+              const exists = prev.some((r) => r.id === formatted.id);
+              return exists
+                ? prev.map((r) => (r.id === formatted.id ? formatted : r))
+                : [formatted, ...prev];
+            });
+          }
+        }
+      )
       .subscribe();
 
     return () => {

@@ -1,10 +1,12 @@
 import { useState, useMemo, useCallback, Suspense, lazy } from 'react';
-import { PlusCircle, LayoutDashboard, List, Handshake, MoreVertical, LogOut, PiggyBank, CalendarClock, Settings, Target, Bell } from 'lucide-react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from './components/ui/tabs';
+import { LogOut, Bell, X } from 'lucide-react';
 import { supabase } from './supabase';
 
-// Auth Component
+// Auth & Layout Components
 import Login from './components/Login';
+import TopNavbar from './components/layout/TopNavbar';
+import AddExpenseModal from './components/modals/AddExpenseModal';
+import Button from './components/ui/Button';
 
 // Utils
 import { formatLKR } from './utils/formatters';
@@ -18,6 +20,7 @@ import { useCategories } from './hooks/useCategories';
 import { useLentMoney } from './hooks/useLentMoney';
 import { usePOSSync } from './hooks/usePOSSync';
 import { useSavings } from './hooks/useSavings';
+import { useWallets } from './hooks/useWallets';
 import { useScheduled } from './hooks/useScheduled';
 import { useTemplates } from './hooks/useTemplates';
 import { useWishlist } from './hooks/useWishlist';
@@ -32,17 +35,22 @@ const AddExpenseTab = lazy(() => import('./pages/AddExpenseTab'));
 const HistoryTab = lazy(() => import('./pages/HistoryTab'));
 const MoneyLentTab = lazy(() => import('./pages/MoneyLentTab'));
 const SettingsTab = lazy(() => import('./pages/SettingsTab'));
-const SavingsTab = lazy(() => import('./pages/SavingsTab'));
+const WalletsTab = lazy(() => import('./pages/WalletsTab'));
 const WishlistTab = lazy(() => import('./pages/WishlistTab'));
 const SchedulesTab = lazy(() => import('./pages/SchedulesTab'));
 
 import { NotificationItem, TabFallback } from './components/ui/NotificationItem';
 
-const COLORS = ['#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#64748b'];
+const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#F43F5E', '#8B5CF6', '#06B6D4', '#60A5FA', '#64748B'];
 
 function App() {
   const { user, authLoading } = useAuth();
   const { templates, addTemplate, deleteTemplate, updateTemplate } = useTemplates(user);
+  
+  // Navigation, Modal & Search State
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [globalSearch, setGlobalSearch] = useState('');
   
   // Transaction Form State
   const [type, setType] = useState('Expense');
@@ -82,19 +90,20 @@ function App() {
   const [showSignOutModal, setShowSignOutModal] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
 
-  // Custom Hooks mapped
-  const { transactions, loading: txLoading, addExpense, addIncome, deleteTransaction, updateTransaction } = useTransactions(user);
+  // Custom Hooks mapped (categories before transactions for 0ms local ID resolution)
   const { categories, addCategory: addCat, deleteCategory: delCat, addSubcategory: addSub, deleteSubcategory: delSub, seedDefaultCategories, DEFAULT_CATEGORIES, updateCategoryTarget } = useCategories(user, setCategory);
+  const { transactions, loading: txLoading, addExpense, addIncome, deleteTransaction, updateTransaction } = useTransactions(user, categories);
   const { lentMoney, addLentMoney: addLent, receiveLentPayment: recLent, deleteLentHistoryEntry, clearSettledAccounts } = useLentMoney(user);
   const { syncMetadata, isSyncing, handleSyncPOS } = usePOSSync(user);
   const { savings, addSaving, deleteSaving, updateSaving } = useSavings(user);
+  const { wallets, schemaReady: walletsSchemaReady, addWallet, updateWallet, deleteWallet } = useWallets(user);
   const { schedules, pendingAskSchedules, addSchedule, deleteSchedule, approveSchedule, skipSchedule } = useScheduled(user, addExpense);
   const { wishlistItems, loading: wishlistLoading, addWishlistItem, completeWishlistItem, deleteWishlistItem, addSubItemToWishlist } = useWishlist(user, addExpense);
 
-  const handleAddTransaction = useCallback(async (e, overrideDesc = null) => {
+  const handleAddTransaction = useCallback(async (e, overrideDesc = null, overrideAmount = null) => {
     if (e && e.preventDefault) e.preventDefault();
-    let finalAmount = amount;
-    if (calcHistory) {
+    let finalAmount = overrideAmount !== null ? String(overrideAmount) : amount;
+    if (overrideAmount === null && calcHistory) {
       try {
         const expression = (calcHistory + amount).replace(/[^0-9+\-*/.]/g, '');
         if (expression) {
@@ -122,10 +131,10 @@ function App() {
     return success;
   }, [amount, calcHistory, category, subcategory, description, date, time, isTracked, addExpense]);
 
-  const handleAddIncomeLocal = useCallback(async (e, incomeCategory, overrideDesc = null) => {
+  const handleAddIncomeLocal = useCallback(async (e, incomeCategory, overrideDesc = null, overrideAmount = null) => {
     if (e && e.preventDefault) e.preventDefault();
-    let finalAmount = amount;
-    if (calcHistory) {
+    let finalAmount = overrideAmount !== null ? String(overrideAmount) : amount;
+    if (overrideAmount === null && calcHistory) {
       try {
         const expression = (calcHistory + amount).replace(/[^0-9+\-*/.]/g, '');
         if (expression) {
@@ -346,11 +355,60 @@ function App() {
 
   const lastSyncTimeStr = useMemo(() => syncMetadata?.lastRunTime || null, [syncMetadata]);
 
+  const openAddModal = useCallback(() => setIsAddModalOpen(true), []);
+
+  const contextValue = useMemo(
+    () => ({
+      transactions, txLoading, addExpense, addIncome, deleteTransaction, updateTransaction,
+      categories, addCat, delCat, addSub, delSub, seedDefaultCategories, DEFAULT_CATEGORIES,
+      lentMoney, addLent, recLent, deleteLentHistoryEntry,
+      syncMetadata, isSyncing, handleSyncPOS,
+      savings, addSaving, deleteSaving, updateSaving,
+      wallets, walletsSchemaReady, addWallet, updateWallet, deleteWallet,
+      schedules, addSchedule, deleteSchedule,
+      wishlistItems, wishlistLoading, addWishlistItem, completeWishlistItem, deleteWishlistItem, addSubItemToWishlist,
+      templates, addTemplate, deleteTemplate, updateTemplate,
+      formatLKR, COLORS,
+      totalIncome, totalExpense, netBalance,
+      expensesByCategory, chartData,
+      totalPendingLent, totalPendingBorrowed, totalSavings,
+      thisMonthPlanned, thisMonthWithdrawals,
+      activeTab, setActiveTab,
+      onOpenAddModal: openAddModal,
+    }),
+    [
+      transactions, txLoading, addExpense, addIncome, deleteTransaction, updateTransaction,
+      categories, addCat, delCat, addSub, delSub, seedDefaultCategories, DEFAULT_CATEGORIES,
+      lentMoney, addLent, recLent, deleteLentHistoryEntry,
+      syncMetadata, isSyncing, handleSyncPOS,
+      savings, addSaving, deleteSaving, updateSaving,
+      wallets, walletsSchemaReady, addWallet, updateWallet, deleteWallet,
+      schedules, addSchedule, deleteSchedule,
+      wishlistItems, wishlistLoading, addWishlistItem, completeWishlistItem, deleteWishlistItem, addSubItemToWishlist,
+      templates, addTemplate, deleteTemplate, updateTemplate,
+      totalIncome, totalExpense, netBalance,
+      expensesByCategory, chartData,
+      totalPendingLent, totalPendingBorrowed, totalSavings,
+      thisMonthPlanned, thisMonthWithdrawals,
+      activeTab, openAddModal,
+    ]
+  );
+
+  const toastOptions = {
+    style: {
+      background: '#161B26',
+      color: '#F8FAFC',
+      borderRadius: '12px',
+      border: '1px solid rgba(255,255,255,0.08)',
+      fontSize: '13px',
+    },
+  };
+
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center font-sans">
-        <div className="w-12 h-12 border-4 border-blue-500/30 border-t-blue-500 rounded-full animate-spin mb-4"></div>
-        <p className="text-blue-400/70 text-sm font-medium animate-pulse">Verifying Access...</p>
+      <div className="min-h-screen bg-[#0B0F19] flex flex-col items-center justify-center font-sans gap-3">
+        <div className="w-7 h-7 border-2 border-[#3B82F6]/30 border-t-[#3B82F6] rounded-full animate-spin" />
+        <p className="text-[#94A3B8] text-xs font-medium">Verifying access...</p>
       </div>
     );
   }
@@ -358,394 +416,348 @@ function App() {
   if (!user) {
     return (
       <>
-        <Toaster position="top-center" toastOptions={{ style: { background: '#1f2937', color: '#fff', borderRadius: '16px', border: '1px solid #374151' } }} />
+        <Toaster position="top-center" toastOptions={toastOptions} />
         <Login />
       </>
     );
   }
 
-  if (txLoading) {
+  if (txLoading && transactions.length === 0) {
     return (
-      <div className="min-h-screen bg-gray-900 text-gray-100 flex flex-col items-center justify-center font-sans">
-        <div className="w-10 h-10 border-4 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin mb-4"></div>
-        <p className="text-emerald-400/80 text-sm animate-pulse">Loading Expense Tracker...</p>
+      <div className="min-h-screen bg-[#0B0F19] text-[#F8FAFC] flex flex-col items-center justify-center font-sans gap-3">
+        <div className="w-7 h-7 border-2 border-[#3B82F6]/30 border-t-[#3B82F6] rounded-full animate-spin" />
+        <p className="text-[#94A3B8] text-xs font-medium">Loading Expense Tracker...</p>
       </div>
     );
   }
 
-  const contextValue = {
-    transactions, txLoading, addExpense, addIncome, deleteTransaction, updateTransaction,
-    categories, addCat, delCat, addSub, delSub, seedDefaultCategories, DEFAULT_CATEGORIES,
-    lentMoney, addLent, recLent, deleteLentHistoryEntry,
-    syncMetadata, isSyncing, handleSyncPOS,
-    savings, addSaving, deleteSaving, updateSaving,
-    schedules, addSchedule, deleteSchedule,
-    wishlistItems, wishlistLoading, addWishlistItem, completeWishlistItem, deleteWishlistItem, addSubItemToWishlist,
-    templates, addTemplate, deleteTemplate, updateTemplate,
-    formatLKR, COLORS,
-    totalIncome, totalExpense, netBalance,
-    expensesByCategory, chartData,
-    totalPendingLent, totalPendingBorrowed, totalSavings,
-    thisMonthPlanned, thisMonthWithdrawals
-  };
+  const notificationsDropdown = showNotifications && (
+    <div className="absolute right-0 top-full mt-2 z-[100] bg-[#111622] border border-white/[0.08] rounded-2xl shadow-2xl shadow-black/60 w-[90vw] max-w-[390px] sm:w-[390px] overflow-hidden">
+      <div className="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 bg-[#161B26] rounded-full border border-white/[0.06] flex items-center justify-center">
+            <Bell className="w-4 h-4 text-[#60A5FA]" />
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-[#F8FAFC]">Notifications</h3>
+            <p className="text-[11px] text-[#94A3B8]">Pending scheduled expenses</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowNotifications(false)}
+          className="text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-white/[0.06] p-1.5 rounded-lg transition-colors cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      <div className="p-3 overflow-y-auto custom-scrollbar space-y-2.5 max-h-[60vh]">
+        {pendingAskSchedules && pendingAskSchedules.length > 0 ? (
+          pendingAskSchedules.map((schedule) => (
+            <NotificationItem
+              key={schedule.id}
+              schedule={schedule}
+              skipSchedule={skipSchedule}
+              approveSchedule={approveSchedule}
+            />
+          ))
+        ) : (
+          <div className="text-center py-8 text-[#64748B] bg-[#161B26]/60 rounded-xl border border-white/[0.05]">
+            <Bell className="w-6 h-6 mx-auto mb-2 opacity-40" />
+            <p className="text-xs font-medium">No new notifications</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 
   return (
     <AuthProvider>
-    <AppProvider value={contextValue}>
-    <div className="min-h-screen bg-gray-900 text-gray-100 pb-8 font-sans overflow-x-hidden">
-      <Toaster position="top-center" toastOptions={{ style: { background: '#1f2937', color: '#fff', borderRadius: '16px', border: '1px solid #374151' } }} />
-      <div className="w-full mx-auto space-y-2 pt-2 relative z-50">
-        
-        <Tabs defaultValue="add" className="w-full relative z-10">
-          <div className="w-[100vw] relative left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] bg-gray-900/90 backdrop-blur-xl mb-0 shadow-xl z-50">
-            <div className="w-full max-w-[1600px] mx-auto flex flex-row items-center justify-between gap-3 sm:gap-6 px-2 md:px-4 py-2">
-              <div className="relative flex-1 w-full overflow-x-auto hide-scrollbar">
-                
-                <TabsList className="relative flex w-max md:w-full items-center h-auto bg-transparent p-0 gap-1 sm:gap-2 pr-4 md:pr-0">
-                  <TabsTrigger value="dashboard" className="gap-1.5 sm:gap-2 py-2 px-3 sm:px-4 rounded-md">
-                    <LayoutDashboard className="w-5 h-5 sm:w-4 sm:h-4 text-blue-400" /> <span className="hidden sm:inline text-sm">Dashboard</span>
-                  </TabsTrigger>
-                  <TabsTrigger value="add" className="gap-1.5 sm:gap-2 py-2 px-3 sm:px-4 rounded-md">
-                    <PlusCircle className="w-5 h-5 sm:w-4 sm:h-4 text-emerald-400" /> <span className="hidden sm:inline text-sm">Add New</span>
-                  </TabsTrigger>
-                  <TabsTrigger value="lent" className="gap-1.5 sm:gap-2 py-2 px-3 sm:px-4 rounded-md">
-                    <Handshake className="w-5 h-5 sm:w-4 sm:h-4 text-orange-400" /> <span className="hidden sm:inline text-sm">Lent & Borrowed</span>
-                  </TabsTrigger>
-                  <TabsTrigger value="savings" className="gap-1.5 sm:gap-2 py-2 px-3 sm:px-4 rounded-md">
-                    <PiggyBank className="w-5 h-5 sm:w-4 sm:h-4 text-pink-400" /> <span className="hidden sm:inline text-sm">Savings</span>
-                  </TabsTrigger>
-                  <TabsTrigger value="wishlist" className="gap-1.5 sm:gap-2 py-2 px-3 sm:px-4 rounded-md">
-                    <Target className="w-5 h-5 sm:w-4 sm:h-4 text-amber-400" /> <span className="hidden sm:inline text-sm">Wishlist</span>
-                  </TabsTrigger>
-                  <TabsTrigger value="schedules" className="gap-1.5 sm:gap-2 py-2 px-3 sm:px-4 rounded-md">
-                    <CalendarClock className="w-5 h-5 sm:w-4 sm:h-4 text-cyan-400" /> <span className="hidden sm:inline text-sm">Schedules</span>
-                  </TabsTrigger>
-                  <TabsTrigger value="history" className="gap-1.5 sm:gap-2 py-2 px-3 sm:px-4 rounded-md">
-                    <List className="w-5 h-5 sm:w-4 sm:h-4 text-indigo-400" /> <span className="hidden sm:inline text-sm">Records</span>
-                  </TabsTrigger>
-                  <TabsTrigger value="settings" className="gap-1.5 sm:gap-2 py-2 px-3 sm:px-4 rounded-md">
-                    <Settings className="w-5 h-5 sm:w-4 sm:h-4 text-gray-400" /> <span className="hidden sm:inline text-sm">Settings</span>
-                  </TabsTrigger>
-                </TabsList>
-              </div>
+      <AppProvider value={contextValue}>
+        <div className="min-h-screen bg-[#0B0F19] text-[#F8FAFC] flex flex-col font-sans">
+          <Toaster position="top-center" toastOptions={toastOptions} />
 
-              <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
-                <div className="relative">
-                  <button
-                    onClick={() => setShowNotifications(!showNotifications)}
-                    title="Notifications"
-                    className="relative p-2 sm:px-4 sm:py-2 bg-gray-800/80 hover:bg-gray-700/80 text-gray-400 hover:text-white border border-gray-700/50 rounded-md transition-all duration-300 shadow-md flex items-center justify-center gap-2 group"
-                  >
-                    <Bell className="w-5 h-5 group-hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.8)] transition-all" />
-                    {pendingAskSchedules && pendingAskSchedules.length > 0 && (
-                      <span className="absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow-lg">
-                        {pendingAskSchedules.length}
-                      </span>
-                    )}
-                  </button>
+          <TopNavbar
+            activeTab={activeTab}
+            onSelectTab={setActiveTab}
+            onOpenAddModal={() => setIsAddModalOpen(true)}
+            searchQuery={globalSearch}
+            onSearchChange={setGlobalSearch}
+            notificationCount={pendingAskSchedules?.length || 0}
+            notificationsDropdown={notificationsDropdown}
+            onToggleNotifications={() => setShowNotifications((s) => !s)}
+            userEmail={user?.email || ''}
+            onSignOut={() => setShowSignOutModal(true)}
+          />
 
-                  {/* NOTIFICATIONS DROPDOWN */}
-                  {showNotifications && (
-                    <div className="absolute right-0 top-full mt-3 z-[100] bg-gray-900/95 backdrop-blur-xl border border-gray-700/50 rounded-2xl shadow-2xl w-[90vw] max-w-[450px] sm:w-[450px] flex flex-col gap-4 p-4 md:p-6 animate-in slide-in-from-top-2 fade-in duration-200" style={{ transformOrigin: 'top right' }}>
-                      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500/80 via-indigo-500/80 to-blue-500/80"></div>
-                      
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="p-2 bg-blue-500/10 rounded-xl border border-blue-500/20 shadow-inner">
-                            <Bell className="w-5 h-5 text-blue-400 drop-shadow-md" />
-                          </div>
-                          <div>
-                            <h3 className="text-lg font-black text-white tracking-wide">Notifications</h3>
-                            <p className="text-[10px] text-gray-400 mt-0.5">Pending Scheduled Expenses</p>
-                          </div>
-                        </div>
-                        <button onClick={() => setShowNotifications(false)} className="text-gray-400 hover:text-white transition-colors bg-gray-800/50 p-2 rounded-full">
-                          <MoreVertical className="w-4 h-4 opacity-0 pointer-events-none absolute" />
-                          <span className="font-black px-2 text-xs">X</span>
-                        </button>
-                      </div>
+          <main className="flex-1 w-full px-4 sm:px-6 py-5 sm:py-6">
+            <Suspense fallback={<TabFallback />}>
+              {activeTab === 'dashboard' && (
+                <DashboardTab
+                  transactions={transactions}
+                  schedules={schedules}
+                  categories={categories}
+                  templates={templates}
+                  formatLKR={formatLKR}
+                  onOpenAddModal={() => setIsAddModalOpen(true)}
+                  onQuickAddTemplate={(tpl) => {
+                    setType('Expense');
+                    if (tpl.amount) setAmount(String(tpl.amount));
+                    if (tpl.category) setCategory(tpl.category);
+                    if (tpl.subcategory) setSubcategory(tpl.subcategory);
+                    if (tpl.description || tpl.desc) setDescription(tpl.description || tpl.desc);
+                    setIsAddModalOpen(true);
+                  }}
+                  onDeleteTransaction={handleDeleteTransactionLocal}
+                  undoStack={undoStack}
+                  isUndoing={isUndoing}
+                  onUndoLastAction={handleUndoLastAction}
+                />
+              )}
 
-                      <div className="overflow-y-auto hide-scrollbar space-y-4 max-h-[60vh]">
-                        {pendingAskSchedules && pendingAskSchedules.length > 0 ? (
-                          pendingAskSchedules.map((schedule) => (
-                            <NotificationItem 
-                              key={schedule.id}
-                              schedule={schedule}
-                              skipSchedule={skipSchedule}
-                              approveSchedule={approveSchedule}
-                            />
-                          ))
-                        ) : (
-                          <div className="text-center py-8 text-gray-500 bg-gray-800/30 rounded-2xl border border-gray-800/50">
-                            <Bell className="w-8 h-8 mx-auto mb-2 opacity-20" />
-                            <p className="font-medium text-xs">No new notifications</p>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
+              {activeTab === 'add' && (
+                <AddExpenseTab
+                  type={type}
+                  setType={setType}
+                  category={category}
+                  setCategory={setCategory}
+                  subcategory={subcategory}
+                  setSubcategory={setSubcategory}
+                  amount={amount}
+                  setAmount={setAmount}
+                  calcHistory={calcHistory}
+                  setCalcHistory={setCalcHistory}
+                  description={description}
+                  setDescription={setDescription}
+                  date={date}
+                  setDate={setDate}
+                  time={time}
+                  setTime={setTime}
+                  isTracked={isTracked}
+                  setIsTracked={setIsTracked}
+                  handleAddTransaction={handleAddTransaction}
+                  handleAddIncome={handleAddIncomeLocal}
+                  handleSyncPOS={handleSyncPOS}
+                  isSyncing={isSyncing}
+                  lastSyncTimeStr={lastSyncTimeStr}
+                  categories={categories}
+                  selectedCatObj={selectedCatObj}
+                  newSubcategoryNames={newSubcategoryNames}
+                  handleSubcategoryChange={handleSubcategoryChange}
+                  handleAddSubcategory={handleAddSubcategoryLocal}
+                  templates={templates}
+                  addTemplate={addTemplate}
+                  updateTemplate={updateTemplate}
+                  transactions={transactions}
+                  formatLKR={formatLKR}
+                  handleDeleteTransaction={handleDeleteTransactionLocal}
+                  addSchedule={addSchedule}
+                  undoStack={undoStack}
+                  isUndoing={isUndoing}
+                  onPushUndo={pushUndoAction}
+                  onUndoLastAction={handleUndoLastAction}
+                />
+              )}
+
+              {activeTab === 'history' && (
+                <HistoryTab
+                  transactions={transactions}
+                  lentMoney={lentMoney}
+                  savings={savings}
+                  wallets={wallets}
+                  formatLKR={formatLKR}
+                  handleDeleteTransaction={handleDeleteTransactionLocal}
+                  handleDeleteLentHistoryEntry={deleteLentHistoryEntry}
+                  deleteSaving={deleteSaving}
+                  updateTransaction={updateTransaction}
+                  updateSaving={updateSaving}
+                  categories={categories}
+                  schedules={schedules}
+                  deleteSchedule={deleteSchedule}
+                  addExpense={addExpense}
+                />
+              )}
+
+              {activeTab === 'lent' && (
+                <MoneyLentTab
+                  lentDebtType={lentDebtType}
+                  setLentDebtType={setLentDebtType}
+                  lentType={lentType}
+                  setLentType={setLentType}
+                  lentName={lentName}
+                  setLentName={setLentName}
+                  lentAmount={lentAmount}
+                  setLentAmount={setLentAmount}
+                  lentDescription={lentDescription}
+                  setLentDescription={setLentDescription}
+                  lentDate={lentDate}
+                  setLentDate={setLentDate}
+                  lentDueDate={lentDueDate}
+                  setLentDueDate={setLentDueDate}
+                  handleAddLentMoney={handleAddLentMoneyLocal}
+                  handleAddLentInline={addLent}
+                  handleReceiveLentPayment={recLent}
+                  formatLKR={formatLKR}
+                  handleDeleteTransaction={deleteTransaction}
+                  activeLentTab={activeLentTab}
+                  setActiveLentTab={setActiveLentTab}
+                  lentMoney={lentMoney}
+                  totalPendingLent={totalPendingLent}
+                  totalPendingBorrowed={totalPendingBorrowed}
+                  handleDeleteLentHistoryEntry={deleteLentHistoryEntry}
+                  handleClearSettledAccounts={clearSettledAccounts}
+                />
+              )}
+
+              {activeTab === 'schedules' && (
+                <SchedulesTab
+                  schedules={schedules}
+                  addSchedule={addSchedule}
+                  deleteSchedule={deleteSchedule}
+                  formatLKR={formatLKR}
+                  categories={categories}
+                  templates={templates}
+                />
+              )}
+
+              {activeTab === 'settings' && (
+                <SettingsTab
+                  categories={categories}
+                  handleAddCategory={handleAddCategoryLocal}
+                  newCategoryName={newCategoryName}
+                  setNewCategoryName={setNewCategoryName}
+                  newCategoryIcon={newCategoryIcon}
+                  setNewCategoryIcon={setNewCategoryIcon}
+                  newCategoryType={newCategoryType}
+                  setNewCategoryType={setNewCategoryType}
+                  isAddingCategory={isAddingCategory}
+                  seedDefaultCategories={seedDefaultCategories}
+                  handleDeleteCategory={delCat}
+                  handleDeleteSubcategory={delSub}
+                  newSubcategoryNames={newSubcategoryNames}
+                  handleSubcategoryChange={handleSubcategoryChange}
+                  handleAddSubcategory={handleAddSubcategoryLocal}
+                  updateCategoryTarget={updateCategoryTarget}
+                  transactions={transactions}
+                  templates={templates}
+                  deleteTemplate={deleteTemplate}
+                  updateTemplate={updateTemplate}
+                />
+              )}
+
+              {(activeTab === 'wallets' || activeTab === 'savings') && (
+                <WalletsTab
+                  wallets={wallets}
+                  schemaReady={walletsSchemaReady}
+                  addWallet={addWallet}
+                  updateWallet={updateWallet}
+                  deleteWallet={deleteWallet}
+                  savings={savings}
+                  addSaving={addSaving}
+                  deleteSaving={deleteSaving}
+                  formatLKR={formatLKR}
+                />
+              )}
+
+              {activeTab === 'wishlist' && (
+                <WishlistTab
+                  wishlistItems={wishlistItems}
+                  loading={wishlistLoading}
+                  addWishlistItem={addWishlistItem}
+                  completeWishlistItem={completeWishlistItem}
+                  deleteWishlistItem={deleteWishlistItem}
+                  addSubItemToWishlist={addSubItemToWishlist}
+                  categories={categories}
+                  formatLKR={formatLKR}
+                />
+              )}
+            </Suspense>
+          </main>
+
+          <footer className="border-t border-white/[0.06] py-5 px-4 sm:px-6">
+            <div className="w-full flex items-center justify-between text-xs text-[#64748B]">
+              <span>Expense Tracker · Personal Finance</span>
+              <span>Developed by Desh</span>
+            </div>
+          </footer>
+
+          {/* Responsive Add Expense Modal (Desktop) / Bottom Sheet (Mobile) */}
+          <AddExpenseModal
+            isOpen={isAddModalOpen}
+            onClose={() => setIsAddModalOpen(false)}
+            categories={categories}
+            templates={templates}
+            handleAddTransaction={handleAddTransaction}
+            handleAddIncome={handleAddIncomeLocal}
+            updateTemplate={updateTemplate}
+            formatLKR={formatLKR}
+            onPushUndo={pushUndoAction}
+            type={type}
+            setType={setType}
+            category={category}
+            setCategory={setCategory}
+            subcategory={subcategory}
+            setSubcategory={setSubcategory}
+            amount={amount}
+            setAmount={setAmount}
+            description={description}
+            setDescription={setDescription}
+            date={date}
+            setDate={setDate}
+            time={time}
+            setTime={setTime}
+          />
+
+          {/* Sign Out Modal */}
+          {showSignOutModal && (
+            <div
+              onClick={() => setShowSignOutModal(false)}
+              className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="bg-[#111622] border border-white/[0.08] rounded-2xl max-w-sm w-full overflow-hidden shadow-2xl shadow-black/50"
+              >
+                <div className="px-5 py-4 border-b border-white/[0.06] flex items-center gap-3">
+                  <div className="w-9 h-9 bg-[#F43F5E]/12 rounded-full flex items-center justify-center border border-[#F43F5E]/25 shrink-0">
+                    <LogOut className="w-4 h-4 text-[#F43F5E]" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#F8FAFC]">Sign Out</h3>
+                    <p className="text-xs text-[#94A3B8]">Confirm ending your session</p>
+                  </div>
                 </div>
-
-                <button
-                  onClick={() => setShowSignOutModal(true)}
-                  title="Sign Out"
-                  className="p-2 sm:px-4 sm:py-2 bg-gray-800/80 hover:bg-red-500/10 text-red-500 hover:text-red-400 border border-gray-700/50 hover:border-red-500/30 rounded-md transition-all duration-300 text-sm font-bold shadow-md flex items-center justify-center gap-2 group"
-                >
-                  <LogOut className="w-5 h-5 group-hover:drop-shadow-[0_0_8px_rgba(239,68,68,0.8)] transition-all" />
-                  <span className="hidden sm:inline">Sign Out</span>
-                </button>
+                <div className="p-5 space-y-5">
+                  <p className="text-sm text-[#CBD5E1]">
+                    Are you sure you want to sign out of your account?
+                  </p>
+                  <div className="flex gap-2.5">
+                    <Button
+                      variant="secondary"
+                      className="flex-1"
+                      onClick={() => setShowSignOutModal(false)}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      variant="dangerSolid"
+                      className="flex-1"
+                      icon={LogOut}
+                      onClick={() => {
+                        setShowSignOutModal(false);
+                        supabase.auth.signOut();
+                      }}
+                    >
+                      Sign Out
+                    </Button>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-
-        {/* TAB 1: DASHBOARD */}
-          <TabsContent value="dashboard" className="space-y-6">
-            <Suspense fallback={<TabFallback />}>
-              <DashboardTab 
-                transactions={transactions}
-                totalIncome={totalIncome}
-                totalExpense={totalExpense}
-                netBalance={netBalance}
-                totalPendingLent={totalPendingLent}
-                totalSavings={totalSavings}
-                thisMonthWithdrawals={thisMonthWithdrawals}
-                thisMonthPlanned={thisMonthPlanned}
-                schedules={schedules}
-                lentMoney={lentMoney}
-                savings={savings}
-                wishlistItems={wishlistItems}
-                formatLKR={formatLKR}
-                chartData={chartData}
-                COLORS={COLORS}
-                handleSyncPOS={handleSyncPOS}
-                isSyncing={isSyncing}
-                lastSyncTimeStr={lastSyncTimeStr}
-                categories={categories}
-                templates={templates}
-              />
-            </Suspense>
-          </TabsContent>
-
-        {/* TAB 2: ADD TRANSACTION (EXPENSE & INCOME) */}
-          <TabsContent value="add">
-            <Suspense fallback={<TabFallback />}>
-              <AddExpenseTab 
-                type={type}
-                setType={setType}
-                category={category}
-                setCategory={setCategory}
-                subcategory={subcategory}
-                setSubcategory={setSubcategory}
-                amount={amount}
-                setAmount={setAmount}
-                calcHistory={calcHistory}
-                setCalcHistory={setCalcHistory}
-                description={description}
-                setDescription={setDescription}
-                date={date}
-                setDate={setDate}
-                time={time}
-                setTime={setTime}
-                isTracked={isTracked}
-                setIsTracked={setIsTracked}
-                handleAddTransaction={handleAddTransaction}
-                handleAddIncome={handleAddIncomeLocal}
-                handleSyncPOS={handleSyncPOS}
-                isSyncing={isSyncing}
-                lastSyncTimeStr={lastSyncTimeStr}
-                categories={categories}
-                selectedCatObj={selectedCatObj}
-                newSubcategoryNames={newSubcategoryNames}
-                handleSubcategoryChange={handleSubcategoryChange}
-                handleAddSubcategory={handleAddSubcategoryLocal}
-                templates={templates}
-                addTemplate={addTemplate}
-                updateTemplate={updateTemplate}
-                transactions={transactions}
-                formatLKR={formatLKR}
-                handleDeleteTransaction={handleDeleteTransactionLocal}
-                addSchedule={addSchedule}
-                undoStack={undoStack}
-                isUndoing={isUndoing}
-                onPushUndo={pushUndoAction}
-                onUndoLastAction={handleUndoLastAction}
-              />
-            </Suspense>
-          </TabsContent>
-
-        {/* TAB 4: HISTORY */}
-          <TabsContent value="history">
-            <Suspense fallback={<TabFallback />}>
-              <HistoryTab 
-                transactions={transactions}
-                lentMoney={lentMoney}
-                savings={savings}
-                formatLKR={formatLKR}
-                handleDeleteTransaction={handleDeleteTransactionLocal}
-                handleDeleteLentHistoryEntry={deleteLentHistoryEntry}
-                deleteSaving={deleteSaving}
-                updateTransaction={updateTransaction}
-                updateSaving={updateSaving}
-                categories={categories}
-                schedules={schedules}
-                deleteSchedule={deleteSchedule}
-                addExpense={addExpense}
-              />
-            </Suspense>
-          </TabsContent>
-
-        {/* TAB 5: LENT & BORROWED MONEY */}
-          <TabsContent value="lent">
-            <Suspense fallback={<TabFallback />}>
-              <MoneyLentTab 
-                lentDebtType={lentDebtType}
-                setLentDebtType={setLentDebtType}
-                lentType={lentType}
-                setLentType={setLentType}
-                lentName={lentName}
-                setLentName={setLentName}
-                lentAmount={lentAmount}
-                setLentAmount={setLentAmount}
-                lentDescription={lentDescription}
-                setLentDescription={setLentDescription}
-                lentDate={lentDate}
-                setLentDate={setLentDate}
-                lentDueDate={lentDueDate}
-                setLentDueDate={setLentDueDate}
-                handleAddLentMoney={handleAddLentMoneyLocal}
-                handleAddLentInline={addLent}
-                handleReceiveLentPayment={recLent}
-                formatLKR={formatLKR}
-                handleDeleteTransaction={deleteTransaction}
-                activeLentTab={activeLentTab}
-                setActiveLentTab={setActiveLentTab}
-                lentMoney={lentMoney}
-                totalPendingLent={totalPendingLent}
-                totalPendingBorrowed={totalPendingBorrowed}
-                handleDeleteLentHistoryEntry={deleteLentHistoryEntry}
-                handleClearSettledAccounts={clearSettledAccounts}
-              />
-            </Suspense>
-          </TabsContent>
-
-          <TabsContent value="schedules">
-            <Suspense fallback={<TabFallback />}>
-              <SchedulesTab 
-                schedules={schedules}
-                addSchedule={addSchedule}
-                deleteSchedule={deleteSchedule}
-                formatLKR={formatLKR}
-                categories={categories}
-                templates={templates}
-              />
-            </Suspense>
-          </TabsContent>
-
-          <TabsContent value="settings" className="space-y-6">
-            <Suspense fallback={<TabFallback />}>
-              <SettingsTab
-                categories={categories}
-                handleAddCategory={handleAddCategoryLocal}
-                newCategoryName={newCategoryName}
-                setNewCategoryName={setNewCategoryName}
-                newCategoryIcon={newCategoryIcon}
-                setNewCategoryIcon={setNewCategoryIcon}
-                newCategoryType={newCategoryType}
-                setNewCategoryType={setNewCategoryType}
-                isAddingCategory={isAddingCategory}
-                seedDefaultCategories={seedDefaultCategories}
-                handleDeleteCategory={delCat}
-                handleDeleteSubcategory={delSub}
-                newSubcategoryNames={newSubcategoryNames}
-                handleSubcategoryChange={handleSubcategoryChange}
-                handleAddSubcategory={handleAddSubcategoryLocal}
-                updateCategoryTarget={updateCategoryTarget}
-                transactions={transactions}
-                templates={templates}
-                deleteTemplate={deleteTemplate}
-                updateTemplate={updateTemplate}
-              />
-            </Suspense>
-          </TabsContent>
-
-          {/* TAB 7: SAVINGS */}
-          <TabsContent value="savings" className="space-y-6">
-            <Suspense fallback={<TabFallback />}>
-              <SavingsTab 
-                savings={savings}
-                addSaving={addSaving}
-                deleteSaving={deleteSaving}
-                formatLKR={formatLKR}
-              />
-            </Suspense>
-          </TabsContent>
-
-          {/* TAB 9: WISHLIST */}
-          <TabsContent value="wishlist" className="space-y-6">
-            <Suspense fallback={<TabFallback />}>
-              <WishlistTab
-                wishlistItems={wishlistItems}
-                loading={wishlistLoading}
-                addWishlistItem={addWishlistItem}
-                completeWishlistItem={completeWishlistItem}
-                deleteWishlistItem={deleteWishlistItem}
-                addSubItemToWishlist={addSubItemToWishlist}
-                categories={categories}
-                formatLKR={formatLKR}
-              />
-            </Suspense>
-          </TabsContent>
-
-        </Tabs>
-      </div>
-
-      {/* Footer */}
-      <footer className="w-full relative z-0 flex items-center justify-center gap-3 py-10 mt-8 border-t border-gray-800/30 text-gray-400 text-sm font-medium bg-gray-950/20 backdrop-blur-sm">
-        <span className="tracking-wide">Developed By</span>
-        <div className="flex items-center gap-2 bg-gray-900/50 px-3 py-1.5 rounded-full border border-gray-800 shadow-inner">
-          <img src={`${import.meta.env.BASE_URL}desh-logo.png`} alt="DEH Logo" className="h-6 w-auto object-contain drop-shadow-md" />
-          <span className="text-gray-200 font-black tracking-widest uppercase">Desh</span>
+          )}
         </div>
-      </footer>
-
-      {/* SIGN OUT MODAL */}
-      {showSignOutModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-300">
-          <div className="bg-gray-900/90 backdrop-blur-xl border border-gray-700/50 p-8 rounded-3xl shadow-2xl max-w-sm w-full text-center relative overflow-hidden flex flex-col gap-6">
-            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-red-500/80 via-rose-500/80 to-red-500/80"></div>
-            
-            <div className="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto border border-red-500/20 shadow-inner">
-              <LogOut className="w-8 h-8 text-red-400 drop-shadow-md" />
-            </div>
-
-            <div>
-              <h3 className="text-xl font-black text-white tracking-wide mb-2">Sign Out</h3>
-              <p className="text-gray-400 text-sm">Are you sure you want to sign out of your account?</p>
-            </div>
-
-            <div className="flex gap-4 w-full mt-2">
-              <button 
-                onClick={() => setShowSignOutModal(false)}
-                className="flex-1 py-3 px-4 bg-gray-800/80 hover:bg-gray-700/80 text-gray-300 rounded-xl font-bold transition-all border border-gray-700 active:scale-95 text-sm"
-              >
-                Cancel
-              </button>
-              <button 
-                onClick={() => {
-                  setShowSignOutModal(false);
-                  supabase.auth.signOut();
-                }}
-                className="flex-1 py-3 px-4 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white rounded-xl font-bold transition-all shadow-[0_0_15px_-3px_rgba(225,29,72,0.5)] active:scale-95 text-sm uppercase tracking-wider"
-              >
-                Sign Out
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-    </div>
-    </AppProvider>
+      </AppProvider>
     </AuthProvider>
   );
 }

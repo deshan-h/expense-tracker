@@ -51,15 +51,14 @@ export default function TemplateRenewalsWidget({ templates = [], formatLKR }) {
       whileInView={{ opacity: 1, y: 0 }} 
       viewport={{ once: true, amount: 0.1 }} 
       transition={{ duration: 0.5 }} 
-      className="bg-gradient-to-br from-[#0c1222] via-[#090d1a] to-[#030611] p-5 sm:p-7 rounded-[2rem] border border-gray-800/80 shadow-2xl relative overflow-hidden flex flex-col justify-start group"
+      className="bg-[#111622] p-5 sm:p-7 rounded-2xl border border-white/[0.06]  relative overflow-hidden flex flex-col justify-start group"
     >
       {/* Background ambient light */}
-      <div className="absolute top-0 right-0 w-80 h-80 bg-blue-500/10 rounded-full blur-[120px] pointer-events-none"></div>
 
       {/* Widget Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 w-full mb-6 relative z-10">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-blue-500/15 border border-blue-500/30 text-blue-400 flex items-center justify-center shrink-0 shadow-inner">
+          <div className="w-11 h-11 rounded-2xl bg-blue-500/15 border border-blue-500/30 text-blue-400 flex items-center justify-center shrink-0 ">
             <RotateCw className="w-5 h-5" />
           </div>
           <div>
@@ -83,7 +82,7 @@ export default function TemplateRenewalsWidget({ templates = [], formatLKR }) {
               <Bell className="w-3 h-3 text-amber-400 animate-pulse" /> {dueSoonCount} Due Soon
             </span>
           )}
-          <span className="text-[10px] font-black text-white bg-gray-900 border border-gray-800 px-3 py-1 rounded-xl font-mono">
+          <span className="text-[10px] font-black text-white bg-gray-900 border border-white/[0.06] px-3 py-1 rounded-xl font-mono">
             Est. Rs. {formatLKR ? formatLKR(totalUpcomingAmount) : totalUpcomingAmount}
           </span>
         </div>
@@ -106,12 +105,12 @@ export default function TemplateRenewalsWidget({ templates = [], formatLKR }) {
           return (
             <div 
               key={item.id} 
-              className="bg-gradient-to-br from-gray-900/70 via-gray-900/50 to-gray-950/70 border border-gray-800/80 hover:border-blue-500/30 rounded-2xl p-4 transition-all duration-300 flex flex-col justify-between shadow-lg group/card"
+              className="bg-gradient-to-br from-gray-900/70 via-gray-900/50 to-gray-950/70 border border-white/[0.06] hover:border-blue-500/30 rounded-2xl p-4 transition-all duration-300 flex flex-col justify-between shadow-lg group/card"
             >
               <div>
                 <div className="flex items-start justify-between gap-2 mb-3">
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                    <div className="w-8 h-8 rounded-xl bg-gray-800/80 border border-gray-700/60 text-blue-400 flex items-center justify-center shrink-0 shadow-inner">
+                    <div className="w-8 h-8 rounded-xl bg-gray-800/80 border border-white/[0.08] text-blue-400 flex items-center justify-center shrink-0 ">
                       <Bookmark className="w-4 h-4" />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -125,7 +124,7 @@ export default function TemplateRenewalsWidget({ templates = [], formatLKR }) {
                   </div>
 
                   {item.amount && (
-                    <span className="text-xs font-black text-white font-mono bg-gray-950/80 px-2 py-0.5 rounded-lg border border-gray-800 shrink-0">
+                    <span className="text-xs font-black text-white font-mono bg-gray-950/80 px-2 py-0.5 rounded-lg border border-white/[0.06] shrink-0">
                       Rs. {formatLKR ? formatLKR(item.amount) : item.amount}
                     </span>
                   )}
@@ -144,13 +143,13 @@ export default function TemplateRenewalsWidget({ templates = [], formatLKR }) {
                 </div>
 
                 {/* Progress Bar */}
-                <div className="w-full h-1.5 bg-gray-950 rounded-full overflow-hidden mt-3 mb-1.5 border border-gray-800/60">
+                <div className="w-full h-1.5 bg-gray-950 rounded-full overflow-hidden mt-3 mb-1.5 border border-white/[0.06]">
                   <div 
                     className={`h-full rounded-full transition-all duration-1000 ${
                       item.daysLeft <= 0 
-                        ? 'bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.6)]' 
+                        ? 'bg-rose-500 ' 
                         : item.daysLeft <= 3 
-                        ? 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.6)]' 
+                        ? 'bg-amber-500 ' 
                         : 'bg-blue-500'
                     }`}
                     style={{ width: `${item.progressPct}%` }}
@@ -159,7 +158,7 @@ export default function TemplateRenewalsWidget({ templates = [], formatLKR }) {
               </div>
 
               {/* Card Footer */}
-              <div className="mt-3 pt-2.5 border-t border-gray-800/60 flex items-center justify-between text-[10px]">
+              <div className="mt-3 pt-2.5 border-t border-white/[0.06] flex items-center justify-between text-[10px]">
                 <span className="text-gray-400 text-[9px]">
                   Cycle: <span className="text-gray-200 font-bold">{item.cycle} days</span>
                 </span>

@@ -27,4 +27,6 @@ dist-ssr
 *.sln
 *.sw?
 
-.env
+# Supabase CLI temp files
+supabase/.temp/
+supabase/.branches/

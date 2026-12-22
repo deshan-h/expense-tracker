@@ -7,7 +7,13 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "db:login": "npx supabase login",
+    "db:link": "npx supabase link --project-ref gtkjhdbegudsuuecskqt",
+    "db:status": "npx supabase migration list --linked",
+    "db:new": "npx supabase migration new",
+    "db:push": "npx supabase db push --remote",
+    "db:pull": "npx supabase db pull --remote"
   },
   "dependencies": {
     "@radix-ui/react-tabs": "^1.1.17",

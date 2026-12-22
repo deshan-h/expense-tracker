@@ -9,7 +9,7 @@ const TabsList = React.forwardRef(({ className, ...props }, ref) => (
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      "inline-flex h-10 items-center justify-center rounded-md bg-gray-800 p-1 text-gray-400",
+      "inline-flex h-10 items-center justify-center rounded-xl bg-[#111622] border border-white/[0.06] p-1 text-[#94A3B8]",
       className
     )}
     {...props}
@@ -21,7 +21,7 @@ const TabsTrigger = React.forwardRef(({ className, ...props }, ref) => (
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "inline-flex flex-col sm:flex-row items-center justify-center whitespace-nowrap rounded-full px-3 py-2 text-sm font-bold ring-offset-gray-950 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 text-gray-400 hover:text-gray-200 hover:bg-gray-800/50 data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-indigo-500 data-[state=active]:text-white data-[state=active]:shadow-[0_0_20px_rgba(59,130,246,0.3)] data-[state=active]:scale-105",
+      "inline-flex flex-col sm:flex-row items-center justify-center whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] disabled:pointer-events-none disabled:opacity-50 text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-white/[0.04] data-[state=active]:bg-[#3B82F6] data-[state=active]:text-white",
       className
     )}
     {...props}
