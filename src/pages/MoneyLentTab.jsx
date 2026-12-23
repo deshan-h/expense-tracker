@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { 
   Handshake, Users, Plus, Minus, History, Trash2, X, UserPlus, CreditCard, 
   Download, ChevronUp, ChevronDown, ArrowDownLeft, ArrowUpRight, Scale 
@@ -48,8 +48,74 @@ const MoneyLentTab = ({
 
   // History Modal State
   const [historyGroup, setHistoryGroup] = useState(null);
+  const [expandedMonths, setExpandedMonths] = useState({});
+
+  const openHistoryModal = (group) => {
+    const history = group?.history ? [...group.history] : [];
+    history.sort((a, b) => new Date(b.date) - new Date(a.date));
+    const firstDate = history[0] ? new Date(history[0].date) : null;
+    const latestKey =
+      firstDate && !Number.isNaN(firstDate.getTime())
+        ? `${firstDate.getFullYear()}-${String(firstDate.getMonth() + 1).padStart(2, '0')}`
+        : null;
+    setExpandedMonths(latestKey ? { [latestKey]: true } : {});
+    setHistoryGroup(group);
+  };
+
+  const toggleHistoryMonth = (monthKey) => {
+    setExpandedMonths((prev) => ({
+      ...prev,
+      [monthKey]: !prev[monthKey],
+    }));
+  };
 
   const allGroups = lentMoney || [];
+
+  const monthlyHistory = useMemo(() => {
+    if (!historyGroup?.history?.length) return [];
+    const sorted = [...historyGroup.history].sort((a, b) => new Date(b.date) - new Date(a.date));
+    const map = new Map();
+
+    sorted.forEach((item) => {
+      const d = new Date(item.date);
+      const isValid = !Number.isNaN(d.getTime());
+      const key = isValid
+        ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+        : 'unknown';
+      const label = isValid
+        ? d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+        : 'Other';
+
+      if (!map.has(key)) {
+        map.set(key, { key, label, items: [], issuedTotal: 0, paidTotal: 0 });
+      }
+      const bucket = map.get(key);
+      bucket.items.push(item);
+      const amt = Number(item.amount) || 0;
+      if (item.entryType === 'borrow') {
+        bucket.issuedTotal += amt;
+      } else {
+        bucket.paidTotal += amt;
+      }
+    });
+
+    return Array.from(map.values());
+  }, [historyGroup]);
+
+  const allMonthsExpanded =
+    monthlyHistory.length > 0 && monthlyHistory.every((m) => Boolean(expandedMonths[m.key]));
+
+  const toggleAllHistoryMonths = () => {
+    if (allMonthsExpanded) {
+      setExpandedMonths({});
+    } else {
+      const next = {};
+      monthlyHistory.forEach((m) => {
+        next[m.key] = true;
+      });
+      setExpandedMonths(next);
+    }
+  };
 
   // Totals
   const totalLentPending = allGroups
@@ -287,7 +353,7 @@ const MoneyLentTab = ({
               </div>
             </div>
             <button 
-              onClick={() => setHistoryGroup(group)} 
+              onClick={() => openHistoryModal(group)} 
               className="p-2 bg-[#161B26] hover:bg-white/[0.08] rounded-full text-[#94A3B8] hover:text-white transition-colors" 
               title="View History"
             >
@@ -818,58 +884,141 @@ const MoneyLentTab = ({
                 </button>
               </div>
               
-              <div className="flex-1 overflow-y-auto custom-scrollbar pr-2 relative">
-                <div className="absolute left-[15px] top-0 bottom-0 w-[2px] bg-[#161B26]"></div>
+              {monthlyHistory.length > 1 && (
+                <div className="flex items-center justify-between mb-3 px-1">
+                  <span className="text-[11px] font-medium text-[#64748B] tabular-nums">
+                    {monthlyHistory.length} months · {historyGroup.history?.length || 0} entries
+                  </span>
+                  <button
+                    type="button"
+                    onClick={toggleAllHistoryMonths}
+                    className="text-[11px] font-medium text-[#60A5FA] hover:text-[#93C5FD] transition-colors cursor-pointer"
+                  >
+                    {allMonthsExpanded ? 'Collapse All' : 'Expand All'}
+                  </button>
+                </div>
+              )}
+
+              <div className="flex-1 overflow-y-auto custom-scrollbar pr-1 space-y-2.5">
                 {(() => {
                   const isBorrowed = historyGroup.debtType === 'borrowed';
-                  const history = historyGroup.history ? [...historyGroup.history] : [];
-                  history.sort((a, b) => new Date(b.date) - new Date(a.date));
 
-                  if (history.length === 0) return <p className="text-[#64748B] ml-8">No history found.</p>;
+                  if (monthlyHistory.length === 0) {
+                    return <p className="text-[#64748B] text-sm py-6 text-center">No history found.</p>;
+                  }
 
-                  return history.map((item, i) => {
-                    const dateObj = new Date(item.date);
-                    const isBorrow = item.entryType === 'borrow';
-
+                  return monthlyHistory.map((month) => {
+                    const isOpen = Boolean(expandedMonths[month.key]);
                     return (
-                      <div key={item.id || i} className="relative pl-10 py-1.5 group">
-                        <div className={`absolute left-[10px] top-[50%] -translate-y-1/2 w-3 h-3 rounded-full border-2 border-[#111622] z-10 ${
-                          isBorrow ? (isBorrowed ? 'bg-rose-500' : 'bg-amber-500') : 'bg-emerald-500'
-                        }`}></div>
-                        <div className="bg-[#161B26] rounded-xl px-4 py-2.5 border border-white/[0.06] hover:bg-[#161B26] transition-colors flex flex-row items-center justify-between gap-3">
-                          
-                          <div className="flex items-center gap-3 overflow-hidden">
-                            <span className="text-[10px] font-bold text-[#64748B] uppercase tracking-widest shrink-0">
-                              {dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                      <div
+                        key={month.key}
+                        className="rounded-xl border border-white/[0.06] bg-[#0B0F19]/60 overflow-hidden"
+                      >
+                        {/* Month Header (Collapsible) */}
+                        <button
+                          type="button"
+                          onClick={() => toggleHistoryMonth(month.key)}
+                          className="w-full px-4 py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3 hover:bg-white/[0.03] transition-colors cursor-pointer text-left"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <ChevronDown
+                              className={`w-4 h-4 text-[#94A3B8] shrink-0 transition-transform duration-200 ${
+                                isOpen ? 'rotate-0' : '-rotate-90'
+                              }`}
+                            />
+                            <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] truncate">
+                              {month.label}
                             </span>
-                            <span className="text-xs sm:text-sm font-medium text-white truncate">
-                              {isBorrow 
-                                ? (item.description || (isBorrowed ? 'Borrowed' : 'Lent')) 
-                                : (item.description || (isBorrowed ? 'Repaid' : 'Payment'))}
+                            <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-[#161B26] text-[#94A3B8] border border-white/[0.06] tabular-nums shrink-0">
+                              {month.items.length}
                             </span>
-                            {isBorrow && item.dueDate && (
-                              <span className="text-[10px] text-[#64748B] hidden sm:inline whitespace-nowrap">
-                                Due: {new Date(item.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                          </div>
+
+                          <div className="flex items-center gap-2.5 shrink-0 tabular-nums text-[11px] font-semibold">
+                            {month.issuedTotal > 0 && (
+                              <span className={isBorrowed ? 'text-rose-400' : 'text-amber-400'}>
+                                {isBorrowed ? 'Borr' : 'Lent'}: Rs. {formatLKR(month.issuedTotal)}
+                              </span>
+                            )}
+                            {month.paidTotal > 0 && (
+                              <span className="text-emerald-400">
+                                {isBorrowed ? 'Paid' : 'Rec'}: +Rs. {formatLKR(month.paidTotal)}
                               </span>
                             )}
                           </div>
+                        </button>
 
-                          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                            <span className={`text-sm font-semibold ${
-                              isBorrow 
-                                ? (isBorrowed ? 'text-rose-400' : 'text-amber-400') 
-                                : 'text-emerald-400'
-                            }`}>
-                              {isBorrow ? '' : '+'}Rs. {formatLKR(item.amount)}
-                            </span>
-                            <button 
-                              onClick={() => { handleDeleteLentHistoryEntry(historyGroup.id, item.id); }}
-                              className="opacity-0 group-hover:opacity-100 p-1.5 text-[#64748B] hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all"
+                        {/* Month Entries */}
+                        <AnimatePresence initial={false}>
+                          {isOpen && (
+                            <motion.div
+                              initial={{ height: 0, opacity: 0 }}
+                              animate={{ height: 'auto', opacity: 1 }}
+                              exit={{ height: 0, opacity: 0 }}
+                              transition={{ duration: 0.18 }}
+                              className="overflow-hidden border-t border-white/[0.05]"
                             >
-                              <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                            </button>
-                          </div>
-                        </div>
+                              <div className="relative px-3 py-2.5">
+                                <div className="absolute left-[21px] top-3 bottom-3 w-[2px] bg-[#161B26]" />
+                                {month.items.map((item, i) => {
+                                  const dateObj = new Date(item.date);
+                                  const isBorrow = item.entryType === 'borrow';
+
+                                  return (
+                                    <div key={item.id || i} className="relative pl-8 py-1.5 group">
+                                      <div
+                                        className={`absolute left-[5px] top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full border-2 border-[#0B0F19] z-10 ${
+                                          isBorrow
+                                            ? isBorrowed
+                                              ? 'bg-rose-500'
+                                              : 'bg-amber-500'
+                                            : 'bg-emerald-500'
+                                        }`}
+                                      />
+                                      <div className="bg-[#161B26] rounded-xl px-3.5 py-2.5 border border-white/[0.06] hover:border-white/[0.1] transition-colors flex flex-row items-center justify-between gap-3">
+                                        <div className="flex items-center gap-2.5 overflow-hidden">
+                                          <span className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider shrink-0 tabular-nums">
+                                            {dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                                          </span>
+                                          <span className="text-xs sm:text-sm font-medium text-white truncate">
+                                            {isBorrow
+                                              ? item.description || (isBorrowed ? 'Borrowed' : 'Lent')
+                                              : item.description || (isBorrowed ? 'Repaid' : 'Payment')}
+                                          </span>
+                                          {isBorrow && item.dueDate && (
+                                            <span className="text-[10px] text-[#64748B] hidden sm:inline whitespace-nowrap tabular-nums">
+                                              Due: {new Date(item.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                                            </span>
+                                          )}
+                                        </div>
+
+                                        <div className="flex items-center gap-2 shrink-0">
+                                          <span
+                                            className={`text-sm font-semibold tabular-nums ${
+                                              isBorrow
+                                                ? isBorrowed
+                                                  ? 'text-rose-400'
+                                                  : 'text-amber-400'
+                                                : 'text-emerald-400'
+                                            }`}
+                                          >
+                                            {isBorrow ? '' : '+'}Rs. {formatLKR(item.amount)}
+                                          </span>
+                                          <button
+                                            onClick={() => { handleDeleteLentHistoryEntry(historyGroup.id, item.id); }}
+                                            className="opacity-0 group-hover:opacity-100 p-1.5 text-[#64748B] hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all cursor-pointer"
+                                          >
+                                            <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                                          </button>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
                       </div>
                     );
                   });

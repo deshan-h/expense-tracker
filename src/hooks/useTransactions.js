@@ -302,7 +302,11 @@ export const useTransactions = (user, categories = []) => {
       } catch (error) {
         setTransactions((prev) => prev.filter((t) => t.id !== tempId));
         console.error('Error adding income:', error);
-        toast.error('Failed to record income.');
+        if (error?.code === '23514') {
+          toast.error('DB constraint blocks negative adjustments. Run "npm run db:push" first.');
+        } else {
+          toast.error('Failed to record income.');
+        }
         playErrorSound();
         return false;
       }

@@ -10,7 +10,7 @@ const getLocalDateString = (d = new Date()) => {
   return `${year}-${month}-${day}`;
 };
 
-export const usePOSSync = (user) => {
+export const usePOSSync = (user, onPOSSynced = null) => {
   const [syncMetadata, setSyncMetadata] = useState(null);
   const [isSyncing, setIsSyncing] = useState(false);
   const isSyncingRef = useRef(false);
@@ -102,7 +102,8 @@ export const usePOSSync = (user) => {
       let newPosTimestamp = result?.latestTimestamp || lastTimestamp;
       
       if (result.success) {
-        if (result.count === 0 || result.sum === 0) {
+        const hasNewActivity = result.count > 0 || (result.expenseCount || 0) > 0;
+        if (!hasNewActivity || result.sum === 0) {
           toast.success(isAuto ? '⏰ 8:00 PM Auto-sync: All POS sales up to date!' : 'No new sales to sync!', { id: 'sync' });
         } else {
           // Find Business category and POS Batch Sync subcategory
@@ -140,42 +141,57 @@ export const usePOSSync = (user) => {
             }]);
 
           if (txError) throw txError;
-          
-          toast.success(
-            isAuto 
-              ? `⏰ 8:00 PM Auto-synced Rs. ${result.sum.toLocaleString()} from POS!`
-              : `Successfully synced Rs. ${result.sum.toLocaleString()}!`, 
-            { id: 'sync', duration: 5000 }
-          );
+
+          if (onPOSSynced) {
+            onPOSSynced({
+              amount: Number(result.sum) || 0,
+              count: result.count || 0,
+              expenseCount: result.expenseCount || 0,
+              salesIncome: result.salesIncome || 0,
+              expensesTotal: result.expensesTotal || 0,
+              isAuto,
+              timestamp: newPosTimestamp,
+            });
+          } else {
+            toast.success(
+              isAuto 
+                ? `⏰ 8:00 PM Auto-synced Rs. ${result.sum.toLocaleString()} from POS!`
+                : `Successfully synced Rs. ${result.sum.toLocaleString()}!`, 
+              { id: 'sync', duration: 5000 }
+            );
+          }
         }
+        const updatedData = {
+          lastRunTime: runTime,
+          posLatestTimestamp: newPosTimestamp,
+          lastAutoSyncDate: todayStr
+        };
+
+        await supabase
+          .from('metadata')
+          .upsert({
+            key: 'posSync',
+            data: updatedData,
+            updated_at: new Date().toISOString()
+          });
+
+        setSyncMetadata(updatedData);
       } else {
-        toast.error('Failed to connect to POS database', { id: 'sync' });
+        toast.error(result.error || 'Failed to connect to POS database', { id: 'sync' });
       }
-
-      const updatedData = {
-        lastRunTime: runTime,
-        posLatestTimestamp: newPosTimestamp,
-        lastAutoSyncDate: todayStr
-      };
-
-      await supabase
-        .from('metadata')
-        .upsert({
-          key: 'posSync',
-          data: updatedData,
-          updated_at: new Date().toISOString()
-        });
-
-      setSyncMetadata(updatedData);
 
     } catch (error) {
       console.error(error);
-      toast.error('An error occurred while syncing.', { id: 'sync' });
+      if (error?.code === '23514') {
+        toast.error('DB constraint blocks negative POS net sum. Run "npm run db:push" first.', { id: 'sync', duration: 6000 });
+      } else {
+        toast.error('An error occurred while syncing.', { id: 'sync' });
+      }
     } finally {
       isSyncingRef.current = false;
       setIsSyncing(false);
     }
-  }, [syncMetadata]);
+  }, [syncMetadata, onPOSSynced]);
 
   // Automatic Daily 8:00 PM Trigger & Catch-up
   useEffect(() => {

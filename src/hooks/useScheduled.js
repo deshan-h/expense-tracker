@@ -3,7 +3,7 @@ import { supabase } from '../supabase';
 import toast from 'react-hot-toast';
 import { playSuccessSound, playErrorSound } from '../utils/sounds';
 
-export const useScheduled = (user, addExpense) => {
+export const useScheduled = (user, addExpense, onAutoPaid = null) => {
   const [schedules, setSchedules] = useState([]);
   const [loading, setLoading] = useState(true);
   const isProcessing = useRef(false);
@@ -101,6 +101,8 @@ export const useScheduled = (user, addExpense) => {
       
       let nextDateObj = new Date(schedule.nextDate);
       let updated = false;
+      let processedCount = 0;
+      let processedTotal = 0;
       let currentNextDate = schedule.nextDate;
       let isCompleted = false;
       
@@ -115,6 +117,8 @@ export const useScheduled = (user, addExpense) => {
         });
         
         updated = true;
+        processedCount += 1;
+        processedTotal += Number(schedule.amount) || 0;
         
         if (schedule.frequency === 'Once') {
           isCompleted = true;
@@ -138,9 +142,21 @@ export const useScheduled = (user, addExpense) => {
         try {
           if (isCompleted) {
             await supabase.from('schedules').update({ status: 'completed' }).eq('id', schedule.id);
-            toast.success(`Scheduled expense '${schedule.description}' completed.`);
           } else {
             await supabase.from('schedules').update({ next_due: currentNextDate }).eq('id', schedule.id);
+          }
+
+          if (onAutoPaid) {
+            onAutoPaid({
+              schedule,
+              count: processedCount,
+              totalAmount: processedTotal,
+              isCompleted,
+              nextDueDate: isCompleted ? null : currentNextDate,
+            });
+          } else if (isCompleted) {
+            toast.success(`Scheduled expense '${schedule.description}' completed.`);
+          } else {
             toast.success(`Scheduled expense '${schedule.description}' processed and rescheduled.`);
           }
         } catch (err) {
@@ -148,7 +164,7 @@ export const useScheduled = (user, addExpense) => {
         }
       }
     }
-  }, [schedules, addExpense]);
+  }, [schedules, addExpense, onAutoPaid]);
 
   useEffect(() => {
     if (schedules.length > 0 && addExpense && !isProcessing.current) {

@@ -366,10 +366,12 @@ const HistoryTab = ({
     return <History className="w-4 h-4 text-[#64748B]" />;
   };
 
-  const getAmountColor = (source, type) => {
+  const getAmountColor = (source, type, amount = 0) => {
     if (source === 'transaction') {
       if (type === 'Expense') return 'text-rose-400';
-      if (type === 'Income' || type === 'POS Income') return 'text-emerald-400';
+      if (type === 'Income' || type === 'POS Income') {
+        return Number(amount) < 0 ? 'text-rose-400' : 'text-emerald-400';
+      }
     }
     if (source === 'saving') {
       if (type === 'Deposit') return 'text-emerald-400';
@@ -382,10 +384,12 @@ const HistoryTab = ({
     return 'text-[#94A3B8]';
   };
 
-  const getAmountPrefix = (source, type) => {
+  const getAmountPrefix = (source, type, amount = 0) => {
     if (source === 'transaction') {
       if (type === 'Expense') return '-';
-      if (type === 'Income' || type === 'POS Income') return '+';
+      if (type === 'Income' || type === 'POS Income') {
+        return Number(amount) < 0 ? '-' : '+';
+      }
     }
     if (source === 'saving') {
       if (type === 'Deposit') return '+';
@@ -888,8 +892,8 @@ const HistoryTab = ({
 
                           {/* Amount */}
                           <td className="px-5 py-3 text-right">
-                            <p className={`font-semibold text-sm tabular-nums ${getAmountColor(record.source, record.type)}`}>
-                              {getAmountPrefix(record.source, record.type)}Rs. {formatLKR(record.amount)}
+                            <p className={`font-semibold text-sm tabular-nums ${getAmountColor(record.source, record.type, record.amount)}`}>
+                              {getAmountPrefix(record.source, record.type, record.amount)}Rs. {formatLKR(Math.abs(Number(record.amount) || 0))}
                             </p>
                           </td>
 

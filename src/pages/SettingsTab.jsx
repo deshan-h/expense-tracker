@@ -16,6 +16,7 @@ import {
   RotateCw,
   RotateCcw,
   RefreshCw,
+  Scale,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { AVAILABLE_ICONS, getIconComponent, getIconColor } from '../utils/icons';
@@ -26,6 +27,7 @@ import {
   saveTheme,
   resetTheme,
 } from '../utils/theme';
+import { fetchPOSProfitForRange } from '../utils/posSync';
 import { useAppContext } from '../context/AppContext';
 import { supabase } from '../supabase';
 import DateTimePicker from '../components/ui/DateTimePicker';
@@ -54,7 +56,7 @@ const SettingsTab = ({
   deleteTemplate,
   updateTemplate,
 }) => {
-  const { wallets = [], setActiveTab: setAppTab } = useAppContext() || {};
+  const { wallets = [], setActiveTab: setAppTab, addIncome, formatLKR } = useAppContext() || {};
 
   // 'hub' | 'appearance' | 'categories' | 'templates' | 'diagnostics'
   const [activeSection, setActiveSection] = useState('hub');
@@ -85,6 +87,143 @@ const SettingsTab = ({
   const [isTestingDb, setIsTestingDb] = useState(false);
   const [dbLatency, setDbLatency] = useState(null);
   const [dbStatus, setDbStatus] = useState('idle'); // 'idle' | 'ok' | 'error'
+
+  // POS Reconciliation state
+  const [reconcilePeriod, setReconcilePeriod] = useState('month'); // 'month' | 'lastMonth' | 'year' | 'all'
+  const [isCheckingPos, setIsCheckingPos] = useState(false);
+  const [isApplyingAdj, setIsApplyingAdj] = useState(false);
+  const [reconcileResult, setReconcileResult] = useState(null);
+
+  const fmtRs = (val) => {
+    const abs = Math.abs(Number(val) || 0);
+    if (formatLKR) return formatLKR(abs);
+    return abs.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  };
+
+  const getPeriodBounds = (periodId) => {
+    const now = new Date();
+    const curM = now.getMonth();
+    const curY = now.getFullYear();
+
+    if (periodId === 'month') {
+      return {
+        label: 'This Month',
+        startIso: new Date(curY, curM, 1, 0, 0, 0, 0).toISOString(),
+        endIso: now.toISOString(),
+        adjDate: now.toISOString(),
+      };
+    }
+    if (periodId === 'lastMonth') {
+      const lm = curM === 0 ? 11 : curM - 1;
+      const ly = curM === 0 ? curY - 1 : curY;
+      const end = new Date(ly, lm + 1, 0, 23, 59, 59, 999);
+      return {
+        label: end.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+        startIso: new Date(ly, lm, 1, 0, 0, 0, 0).toISOString(),
+        endIso: end.toISOString(),
+        adjDate: end.toISOString(),
+      };
+    }
+    if (periodId === 'year') {
+      return {
+        label: `Year ${curY}`,
+        startIso: new Date(curY, 0, 1, 0, 0, 0, 0).toISOString(),
+        endIso: now.toISOString(),
+        adjDate: now.toISOString(),
+      };
+    }
+    return {
+      label: 'All Time',
+      startIso: null,
+      endIso: null,
+      adjDate: now.toISOString(),
+    };
+  };
+
+  const handleCheckReconciliation = async (overridePeriod = null) => {
+    const periodId = overridePeriod || reconcilePeriod;
+    setIsCheckingPos(true);
+    setReconcileResult(null);
+
+    try {
+      const bounds = getPeriodBounds(periodId);
+      const posRes = await fetchPOSProfitForRange(bounds.startIso, bounds.endIso);
+      if (!posRes.success) {
+        toast.error(posRes.error || 'Failed to fetch POS sales.');
+        return;
+      }
+
+      const startMs = bounds.startIso ? new Date(bounds.startIso).getTime() : -Infinity;
+      const endMs = bounds.endIso ? new Date(bounds.endIso).getTime() : Infinity;
+
+      const matchedTx = (transactions || []).filter((t) => {
+        if (t.type !== 'Income' && t.type !== 'POS Income') return false;
+        const dMs = new Date(t.date).getTime();
+        if (Number.isNaN(dMs) || dMs < startMs || dMs > endMs) return false;
+        const desc = String(t.description || '').toLowerCase();
+        const sub = String(t.subcategory || '').toLowerCase();
+        return Boolean(t.pos_latest_timestamp) || desc.includes('pos') || sub.includes('pos');
+      });
+
+      const recordedSum = Math.round(
+        matchedTx.reduce((sum, t) => sum + (Number(t.amount) || 0), 0) * 100
+      ) / 100;
+
+      const diff = Math.round((posRes.sum - recordedSum) * 100) / 100;
+
+      setReconcileResult({
+        periodId,
+        label: bounds.label,
+        adjDate: bounds.adjDate,
+        posSum: posRes.sum,
+        salesIncome: posRes.salesIncome,
+        expensesTotal: posRes.expensesTotal,
+        expenseCount: posRes.expenseCount,
+        posCount: posRes.count,
+        repairCount: posRes.repairCount,
+        skippedCreditCount: posRes.skippedCreditCount,
+        recordedSum,
+        recordedCount: matchedTx.length,
+        diff,
+      });
+    } catch (err) {
+      console.error(err);
+      toast.error('Reconciliation check failed.');
+    } finally {
+      setIsCheckingPos(false);
+    }
+  };
+
+  const handleApplyAdjustment = async () => {
+    if (!reconcileResult || Math.abs(reconcileResult.diff) < 0.01 || !addIncome) return;
+    setIsApplyingAdj(true);
+    try {
+      const signLabel = reconcileResult.diff > 0 ? '+' : '-';
+      const ok = await addIncome({
+        category: 'Business',
+        subcategory: 'POS Batch Sync',
+        amount: reconcileResult.diff,
+        description: `POS Income Reconciliation Adjustment (${reconcileResult.label}, ${signLabel}Rs. ${fmtRs(reconcileResult.diff)})`,
+        date: reconcileResult.adjDate,
+      });
+
+      if (ok) {
+        toast.success(`Adjustment (${signLabel}Rs. ${fmtRs(reconcileResult.diff)}) recorded!`);
+        setReconcileResult((prev) =>
+          prev
+            ? {
+                ...prev,
+                recordedSum: Math.round((prev.recordedSum + prev.diff) * 100) / 100,
+                recordedCount: prev.recordedCount + 1,
+                diff: 0,
+              }
+            : null
+        );
+      }
+    } finally {
+      setIsApplyingAdj(false);
+    }
+  };
 
   const handleThemeChange = (patch) => {
     const next = { ...theme, ...patch };
@@ -1266,6 +1405,149 @@ const SettingsTab = ({
             </button>
           </div>
         </div>
+      </div>
+
+      {/* POS Income Reconciliation (Single Adjustment Entry) */}
+      <div className="bg-[#111622] border border-white/[0.06] rounded-2xl p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/25 flex items-center justify-center text-cyan-300 shrink-0">
+              <Scale className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold text-[#F8FAFC]">
+                POS Income Reconciliation
+              </h3>
+              <p className="text-[11px] text-[#94A3B8]">
+                Compare desh-digital-hub True Net Profit vs recorded POS Income &amp; post one adjustment entry
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="bg-[#0B0F19] border border-white/[0.06] rounded-xl p-1 inline-flex items-center gap-0.5">
+              {[
+                { id: 'month', label: 'This Month' },
+                { id: 'lastMonth', label: 'Last Month' },
+                { id: 'year', label: 'This Year' },
+                { id: 'all', label: 'All Time' },
+              ].map((p) => {
+                const active = reconcilePeriod === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      setReconcilePeriod(p.id);
+                      setReconcileResult(null);
+                    }}
+                    className={cn(
+                      'h-7 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer',
+                      active
+                        ? 'theme-tab-pill-active'
+                        : 'text-[#94A3B8] hover:text-[#F8FAFC]'
+                    )}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleCheckReconciliation()}
+              disabled={isCheckingPos}
+              className="h-9 px-4 rounded-xl bg-[#3B82F6] hover:bg-[#2563EB] text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw className={cn('w-3.5 h-3.5', isCheckingPos && 'animate-spin')} />
+              {isCheckingPos ? 'Checking...' : 'Check Difference'}
+            </button>
+          </div>
+        </div>
+
+        {reconcileResult && (
+          <div className="space-y-4 pt-3 border-t border-white/[0.06]">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="bg-[#0B0F19] border border-white/[0.06] rounded-xl p-4">
+                <p className="text-[11px] text-[#94A3B8]">
+                  POS Real Net Profit
+                </p>
+                <p className="text-xl font-semibold text-[#F8FAFC] tabular-nums mt-1">
+                  {reconcileResult.posSum < 0 ? '-' : ''}Rs. {fmtRs(reconcileResult.posSum)}
+                </p>
+                <p className="text-[10px] text-[#64748B] mt-1 tabular-nums">
+                  Inc: Rs. {fmtRs(reconcileResult.salesIncome)} − Shop Exp: Rs. {fmtRs(reconcileResult.expensesTotal)} ({reconcileResult.expenseCount})
+                </p>
+                <p className="text-[10px] text-[#475569] mt-0.5 tabular-nums">
+                  {reconcileResult.posCount} sales · {reconcileResult.repairCount} repairs · {reconcileResult.skippedCreditCount} credits skipped
+                </p>
+              </div>
+
+              <div className="bg-[#0B0F19] border border-white/[0.06] rounded-xl p-4">
+                <p className="text-[11px] text-[#94A3B8]">
+                  Recorded in Expense Tracker
+                </p>
+                <p className="text-xl font-semibold text-[#F8FAFC] tabular-nums mt-1">
+                  {reconcileResult.recordedSum < 0 ? '-' : ''}Rs. {fmtRs(reconcileResult.recordedSum)}
+                </p>
+                <p className="text-[10px] text-[#64748B] mt-1 tabular-nums">
+                  {reconcileResult.recordedCount} POS income entries ({reconcileResult.label})
+                </p>
+              </div>
+
+              <div className="bg-[#0B0F19] border border-white/[0.06] rounded-xl p-4">
+                <p className="text-[11px] text-[#94A3B8]">Difference (Adjustment)</p>
+                <p
+                  className={cn(
+                    'text-xl font-semibold tabular-nums mt-1',
+                    Math.abs(reconcileResult.diff) < 0.01
+                      ? 'text-[#10B981]'
+                      : reconcileResult.diff > 0
+                      ? 'text-[#10B981]'
+                      : 'text-[#F43F5E]'
+                  )}
+                >
+                  {Math.abs(reconcileResult.diff) < 0.01
+                    ? 'Rs. 0 (Matched)'
+                    : `${reconcileResult.diff > 0 ? '+' : '-'}Rs. ${fmtRs(reconcileResult.diff)}`}
+                </p>
+                <p className="text-[10px] text-[#64748B] mt-1">
+                  {Math.abs(reconcileResult.diff) < 0.01
+                    ? 'Both totals match 100%!'
+                    : reconcileResult.diff > 0
+                    ? 'POS is higher — add positive adjustment'
+                    : 'Tracker is higher — add negative adjustment'}
+                </p>
+              </div>
+            </div>
+
+            {Math.abs(reconcileResult.diff) >= 0.01 && (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#161B26]/60 border border-white/[0.06] rounded-xl p-3.5">
+                <p className="text-xs text-[#CBD5E1]">
+                  Creates <strong>1 single adjustment record</strong> under{' '}
+                  <span className="text-[#F8FAFC] font-medium">Business / POS Batch Sync</span> without modifying any past entries.
+                </p>
+                <button
+                  type="button"
+                  disabled={isApplyingAdj}
+                  onClick={handleApplyAdjustment}
+                  className={cn(
+                    'h-9 px-4 rounded-xl text-xs font-semibold text-white whitespace-nowrap inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60',
+                    reconcileResult.diff > 0
+                      ? 'bg-[#10B981] hover:bg-[#059669]'
+                      : 'bg-[#F43F5E] hover:bg-[#E11D48]'
+                  )}
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  {isApplyingAdj
+                    ? 'Applying...'
+                    : `Add ${reconcileResult.diff > 0 ? '+' : '-'}Rs. ${fmtRs(reconcileResult.diff)} Adjustment`}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

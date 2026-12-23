@@ -147,6 +147,7 @@ export function RecentActivityList({
               <div className="divide-y divide-white/[0.04]">
                 {group.items.map((t) => {
                   const isIncome = t.type === 'Income' || t.type === 'POS Income';
+                  const isNegativeIncome = isIncome && Number(t.amount) < 0;
                   const title = t.description || t.subcategory || t.category || t.type;
                   const subtitle = t.subcategory ? `${t.category} · ${t.subcategory}` : t.category;
                   const timeStr = new Date(t.date).toLocaleTimeString('en-US', {
@@ -177,10 +178,14 @@ export function RecentActivityList({
                         <div className="text-right">
                           <p
                             className={`text-[13px] font-semibold tabular-nums ${
-                              isIncome ? 'text-[#10B981]' : 'text-[#F8FAFC]'
+                              isIncome && !isNegativeIncome
+                                ? 'text-[#10B981]'
+                                : isNegativeIncome
+                                ? 'text-[#F43F5E]'
+                                : 'text-[#F8FAFC]'
                             }`}
                           >
-                            {isIncome ? '+' : '-'}Rs. {formatLKR(t.amount)}
+                            {isIncome && !isNegativeIncome ? '+' : '-'}Rs. {formatLKR(Math.abs(Number(t.amount) || 0))}
                           </p>
                           <p className="text-[10px] text-[#64748B] tabular-nums">{timeStr}</p>
                         </div>

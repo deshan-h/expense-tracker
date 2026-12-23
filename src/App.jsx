@@ -1,17 +1,19 @@
 import { useState, useMemo, useCallback, Suspense, lazy } from 'react';
-import { LogOut, Bell, X } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import { supabase } from './supabase';
 
 // Auth & Layout Components
 import Login from './components/Login';
 import TopNavbar from './components/layout/TopNavbar';
+import NotificationsPanel from './components/layout/NotificationsPanel';
 import AddExpenseModal from './components/modals/AddExpenseModal';
 import Button from './components/ui/Button';
+import AppToaster from './components/ui/AppToaster';
 
 // Utils
 import { formatLKR } from './utils/formatters';
 import { playSuccessSound } from './utils/sounds';
-import toast, { Toaster } from 'react-hot-toast';
+import toast from 'react-hot-toast';
 
 // Custom Hooks
 import { useAuth } from './hooks/useAuth';
@@ -24,6 +26,7 @@ import { useWallets } from './hooks/useWallets';
 import { useScheduled } from './hooks/useScheduled';
 import { useTemplates } from './hooks/useTemplates';
 import { useWishlist } from './hooks/useWishlist';
+import { useNotifications } from './hooks/useNotifications';
 
 // Context
 import { AuthProvider } from './context/AuthContext';
@@ -39,7 +42,7 @@ const WalletsTab = lazy(() => import('./pages/WalletsTab'));
 const WishlistTab = lazy(() => import('./pages/WishlistTab'));
 const SchedulesTab = lazy(() => import('./pages/SchedulesTab'));
 
-import { NotificationItem, TabFallback } from './components/ui/NotificationItem';
+import { TabFallback } from './components/ui/NotificationItem';
 
 const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#F43F5E', '#8B5CF6', '#06B6D4', '#60A5FA', '#64748B'];
 
@@ -94,10 +97,38 @@ function App() {
   const { categories, addCategory: addCat, deleteCategory: delCat, addSubcategory: addSub, deleteSubcategory: delSub, seedDefaultCategories, DEFAULT_CATEGORIES, updateCategoryTarget } = useCategories(user, setCategory);
   const { transactions, loading: txLoading, addExpense, addIncome, deleteTransaction, updateTransaction } = useTransactions(user, categories);
   const { lentMoney, addLentMoney: addLent, receiveLentPayment: recLent, deleteLentHistoryEntry, clearSettledAccounts } = useLentMoney(user);
-  const { syncMetadata, isSyncing, handleSyncPOS } = usePOSSync(user);
+  const openAddModal = useCallback(() => setIsAddModalOpen(true), []);
+  const handleQuickAddTemplate = useCallback((tpl) => {
+    setType('Expense');
+    if (tpl.amount) setAmount(String(tpl.amount));
+    if (tpl.category) setCategory(tpl.category);
+    if (tpl.subcategory) setSubcategory(tpl.subcategory);
+    if (tpl.description || tpl.desc) setDescription(tpl.description || tpl.desc);
+    setIsAddModalOpen(true);
+  }, []);
+  const {
+    notifications,
+    unreadCount,
+    notifyScheduleAutoPaid,
+    notifyPOSSynced,
+    markAsRead,
+    markAllRead,
+    dismissNotification,
+    clearAll: clearAllNotifications,
+  } = useNotifications({
+    user,
+    templates,
+    transactions,
+    txLoading,
+    formatLKR,
+    onOpenAddModal: openAddModal,
+    onQuickAddTemplate: handleQuickAddTemplate,
+    onSelectTab: setActiveTab,
+  });
+  const { syncMetadata, isSyncing, handleSyncPOS } = usePOSSync(user, notifyPOSSynced);
   const { savings, addSaving, deleteSaving, updateSaving } = useSavings(user);
   const { wallets, schemaReady: walletsSchemaReady, addWallet, updateWallet, deleteWallet } = useWallets(user);
-  const { schedules, pendingAskSchedules, addSchedule, deleteSchedule, approveSchedule, skipSchedule } = useScheduled(user, addExpense);
+  const { schedules, pendingAskSchedules, addSchedule, deleteSchedule, approveSchedule, skipSchedule } = useScheduled(user, addExpense, notifyScheduleAutoPaid);
   const { wishlistItems, loading: wishlistLoading, addWishlistItem, completeWishlistItem, deleteWishlistItem, addSubItemToWishlist } = useWishlist(user, addExpense);
 
   const handleAddTransaction = useCallback(async (e, overrideDesc = null, overrideAmount = null) => {
@@ -355,8 +386,6 @@ function App() {
 
   const lastSyncTimeStr = useMemo(() => syncMetadata?.lastRunTime || null, [syncMetadata]);
 
-  const openAddModal = useCallback(() => setIsAddModalOpen(true), []);
-
   const contextValue = useMemo(
     () => ({
       transactions, txLoading, addExpense, addIncome, deleteTransaction, updateTransaction,
@@ -394,16 +423,6 @@ function App() {
     ]
   );
 
-  const toastOptions = {
-    style: {
-      background: '#161B26',
-      color: '#F8FAFC',
-      borderRadius: '12px',
-      border: '1px solid rgba(255,255,255,0.08)',
-      fontSize: '13px',
-    },
-  };
-
   if (authLoading) {
     return (
       <div className="min-h-screen bg-[#0B0F19] flex flex-col items-center justify-center font-sans gap-3">
@@ -416,7 +435,7 @@ function App() {
   if (!user) {
     return (
       <>
-        <Toaster position="top-center" toastOptions={toastOptions} />
+        <AppToaster position="top-center" topOffset={24} />
         <Login />
       </>
     );
@@ -431,60 +450,40 @@ function App() {
     );
   }
 
-  const notificationsDropdown = showNotifications && (
-    <div className="absolute right-0 top-full mt-2 z-[100] bg-[#111622] border border-white/[0.08] rounded-2xl shadow-2xl shadow-black/60 w-[90vw] max-w-[390px] sm:w-[390px] overflow-hidden">
-      <div className="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 bg-[#161B26] rounded-full border border-white/[0.06] flex items-center justify-center">
-            <Bell className="w-4 h-4 text-[#60A5FA]" />
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold text-[#F8FAFC]">Notifications</h3>
-            <p className="text-[11px] text-[#94A3B8]">Pending scheduled expenses</p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => setShowNotifications(false)}
-          className="text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-white/[0.06] p-1.5 rounded-lg transition-colors cursor-pointer"
-        >
-          <X className="w-4 h-4" />
-        </button>
-      </div>
+  const totalNotificationBadge = (pendingAskSchedules?.length || 0) + unreadCount;
 
-      <div className="p-3 overflow-y-auto custom-scrollbar space-y-2.5 max-h-[60vh]">
-        {pendingAskSchedules && pendingAskSchedules.length > 0 ? (
-          pendingAskSchedules.map((schedule) => (
-            <NotificationItem
-              key={schedule.id}
-              schedule={schedule}
-              skipSchedule={skipSchedule}
-              approveSchedule={approveSchedule}
-            />
-          ))
-        ) : (
-          <div className="text-center py-8 text-[#64748B] bg-[#161B26]/60 rounded-xl border border-white/[0.05]">
-            <Bell className="w-6 h-6 mx-auto mb-2 opacity-40" />
-            <p className="text-xs font-medium">No new notifications</p>
-          </div>
-        )}
-      </div>
-    </div>
+  const notificationsDropdown = (
+    <NotificationsPanel
+      isOpen={showNotifications}
+      onClose={() => setShowNotifications(false)}
+      pendingAskSchedules={pendingAskSchedules}
+      skipSchedule={skipSchedule}
+      approveSchedule={approveSchedule}
+      notifications={notifications}
+      unreadCount={unreadCount}
+      onMarkAsRead={markAsRead}
+      onMarkAllRead={markAllRead}
+      onDismiss={dismissNotification}
+      onClearAll={clearAllNotifications}
+      onOpenAddModal={openAddModal}
+      onQuickAddTemplate={handleQuickAddTemplate}
+      onSelectTab={setActiveTab}
+    />
   );
 
   return (
     <AuthProvider>
       <AppProvider value={contextValue}>
         <div className="min-h-screen bg-[#0B0F19] text-[#F8FAFC] flex flex-col font-sans">
-          <Toaster position="top-center" toastOptions={toastOptions} />
+          <AppToaster position="top-right" topOffset={72} />
 
           <TopNavbar
             activeTab={activeTab}
             onSelectTab={setActiveTab}
-            onOpenAddModal={() => setIsAddModalOpen(true)}
+            onOpenAddModal={openAddModal}
             searchQuery={globalSearch}
             onSearchChange={setGlobalSearch}
-            notificationCount={pendingAskSchedules?.length || 0}
+            notificationCount={totalNotificationBadge}
             notificationsDropdown={notificationsDropdown}
             onToggleNotifications={() => setShowNotifications((s) => !s)}
             userEmail={user?.email || ''}
@@ -501,14 +500,7 @@ function App() {
                   templates={templates}
                   formatLKR={formatLKR}
                   onOpenAddModal={() => setIsAddModalOpen(true)}
-                  onQuickAddTemplate={(tpl) => {
-                    setType('Expense');
-                    if (tpl.amount) setAmount(String(tpl.amount));
-                    if (tpl.category) setCategory(tpl.category);
-                    if (tpl.subcategory) setSubcategory(tpl.subcategory);
-                    if (tpl.description || tpl.desc) setDescription(tpl.description || tpl.desc);
-                    setIsAddModalOpen(true);
-                  }}
+                  onQuickAddTemplate={handleQuickAddTemplate}
                   onDeleteTransaction={handleDeleteTransactionLocal}
                   undoStack={undoStack}
                   isUndoing={isUndoing}
