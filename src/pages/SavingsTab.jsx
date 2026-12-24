@@ -237,7 +237,7 @@ const SavingsTab = ({
               className="w-full sm:w-auto flex items-center justify-center gap-2 text-xs font-bold bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-600 text-white px-4 py-2.5 rounded-xl shadow-lg shadow-pink-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
             >
               <PlusCircle className="w-4 h-4" />
-              <span>{showAddRecord ? 'Close Form' : '+ Add Savings Record'}</span>
+              <span>{showAddRecord ? 'Close Form' : 'Add Savings Record'}</span>
               {showAddRecord ? <ChevronUp className="w-3.5 h-3.5 opacity-70" /> : <ChevronDown className="w-3.5 h-3.5 opacity-70" />}
             </button>
           </div>

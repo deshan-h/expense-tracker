@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import toast from 'react-hot-toast';
 import { 
   CalendarClock, Trash2, CheckCircle2, Clock, Folder, ChevronDown, 
   ChevronUp, Plus, X, Bookmark, TrendingUp, Sparkles 
@@ -6,6 +7,16 @@ import {
 import { getIconComponent, getIconColor } from '../utils/icons';
 import DateTimePicker from '../components/ui/DateTimePicker';
 import { motion, AnimatePresence } from 'framer-motion';
+
+const FREQUENCY_OPTIONS = [
+  { value: 'Once', label: 'One Time' },
+  { value: 'Daily', label: 'Daily' },
+  { value: 'Weekly', label: 'Weekly' },
+  { value: 'Monthly', label: 'Monthly' },
+  { value: 'Yearly', label: 'Yearly' },
+];
+
+const formatFrequencyLabel = (value) => (value === 'Once' ? 'One Time' : value);
 
 export default function SchedulesTab({ 
   schedules = [], 
@@ -18,6 +29,7 @@ export default function SchedulesTab({
   const [activeFilter, setActiveFilter] = useState('active'); // 'all' | 'active' | 'completed'
   const [showAddForm, setShowAddForm] = useState(false);
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
+  const [customAmount, setCustomAmount] = useState('');
   const [isTemplateDropdownOpen, setIsTemplateDropdownOpen] = useState(false);
   const [isFrequencyDropdownOpen, setIsFrequencyDropdownOpen] = useState(false);
   const [scheduleToDelete, setScheduleToDelete] = useState(null);
@@ -26,9 +38,21 @@ export default function SchedulesTab({
   const [frequency, setFrequency] = useState('Daily');
   const [askBeforeAdding, setAskBeforeAdding] = useState(false);
   const [expiryDate, setExpiryDate] = useState('');
+  const isOneTime = frequency === 'Once';
+
+  const selectedTemplate = useMemo(
+    () => (templates || []).find(t => t.id === selectedTemplateId) || null,
+    [templates, selectedTemplateId]
+  );
 
   const handleTemplateChange = (val) => {
     setSelectedTemplateId(val);
+    const tpl = (templates || []).find(t => t.id === val);
+    setCustomAmount(
+      tpl && tpl.amount !== undefined && tpl.amount !== null && tpl.amount !== ''
+        ? String(tpl.amount)
+        : ''
+    );
   };
 
   const handleSubmit = async (e) => {
@@ -37,21 +61,28 @@ export default function SchedulesTab({
     
     const template = templates.find(t => t.id === selectedTemplateId);
     if (!template) return;
+
+    const finalAmount = parseFloat(customAmount);
+    if (Number.isNaN(finalAmount) || finalAmount <= 0) {
+      toast.error('Please enter a valid amount.');
+      return;
+    }
     
     const fullDate = `${date}T00:00`;
     const success = await addSchedule({ 
       category: template.category, 
       subcategory: template.subcategory === 'Other' ? '' : template.subcategory || '', 
-      amount: parseFloat(template.amount), 
+      amount: finalAmount, 
       description: template.description || template.name, 
       nextDate: fullDate, 
       frequency, 
       askBefore: askBeforeAdding, 
-      expiryDate: expiryDate || null 
+      expiryDate: isOneTime ? null : (expiryDate || null) 
     });
     
     if (success) {
       setSelectedTemplateId('');
+      setCustomAmount('');
       setShowAddForm(false);
     }
   };
@@ -151,7 +182,9 @@ export default function SchedulesTab({
           <span className="font-semibold text-rose-400 whitespace-nowrap">Rs. {formatLKR(schedule.amount)}</span>
         </td>
         <td className="px-6 py-4">
-          <span className="text-xs font-bold text-cyan-300 bg-cyan-500/10 px-2.5 py-1 rounded-md whitespace-nowrap">{schedule.frequency}</span>
+          <span className="text-xs font-bold text-cyan-300 bg-cyan-500/10 px-2.5 py-1 rounded-md whitespace-nowrap">
+            {formatFrequencyLabel(schedule.frequency)}
+          </span>
         </td>
         <td className="px-6 py-4">
           <div className="flex items-center gap-2 text-[#CBD5E1] text-sm whitespace-nowrap">
@@ -331,7 +364,7 @@ export default function SchedulesTab({
               className="w-full sm:w-auto flex items-center justify-center gap-2 text-xs font-bold bg-[#3B82F6] hover:bg-[#2563EB] text-white px-4 py-2.5 rounded-xl  hover:scale-[1.02] active:scale-[0.98] transition-all"
             >
               <Plus className="w-4 h-4" />
-              <span>{showAddForm ? 'Close Form' : '+ Add Scheduled Expense'}</span>
+              <span>{showAddForm ? 'Close Form' : 'Add Scheduled Expense'}</span>
               {showAddForm ? <ChevronUp className="w-3.5 h-3.5 opacity-70" /> : <ChevronDown className="w-3.5 h-3.5 opacity-70" />}
             </button>
           </div>
@@ -358,131 +391,176 @@ export default function SchedulesTab({
                   </span>
                 </div>
 
-                <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
-                  
-                  {/* Template Picker */}
-                  <div className="sm:col-span-2 lg:col-span-2 space-y-1 relative z-50">
-                    <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider px-1">Choose Template</span>
-                    {templates && templates.length > 0 ? (
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+                    {/* Template Picker */}
+                    <div className="sm:col-span-2 lg:col-span-4 space-y-1 relative z-50">
+                      <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider px-1">Choose Template</span>
+                      {templates && templates.length > 0 ? (
+                        <div className="relative">
+                          <div 
+                            onClick={() => setIsTemplateDropdownOpen(!isTemplateDropdownOpen)}
+                            className="relative bg-[#0B0F19] rounded-xl border border-white/[0.08] hover:border-cyan-500 transition-all h-[42px] flex items-center px-4 cursor-pointer"
+                          >
+                            <Bookmark className="w-4 h-4 text-cyan-400 mr-2 shrink-0" />
+                            <span className={`w-full truncate text-sm font-bold ${selectedTemplateId ? 'text-cyan-100' : 'text-[#94A3B8]'}`}>
+                              {selectedTemplate
+                                ? `${selectedTemplate.name} • Rs. ${formatLKR(selectedTemplate.amount)}`
+                                : 'Select Template...'
+                              }
+                            </span>
+                            <ChevronDown className={`w-4 h-4 text-cyan-400 shrink-0 ml-2 transition-transform duration-300 ${isTemplateDropdownOpen ? 'rotate-180' : ''}`} />
+                          </div>
+                          
+                          {isTemplateDropdownOpen && (
+                            <div className="absolute z-50 top-full mt-2 w-full bg-[#111622] border border-white/[0.08] rounded-2xl overflow-hidden max-h-[260px] overflow-y-auto hide-scrollbar">
+                              {templates.map(t => (
+                                <div 
+                                  key={t.id}
+                                  onClick={() => {
+                                    handleTemplateChange(t.id);
+                                    setIsTemplateDropdownOpen(false);
+                                  }}
+                                  className={`p-3 hover:bg-[#161B26] cursor-pointer border-b border-white/[0.06] last:border-b-0 transition-colors flex flex-col gap-0.5 ${selectedTemplateId === t.id ? 'bg-cyan-950/40 text-cyan-300' : ''}`}
+                                >
+                                  <div className="flex justify-between items-center">
+                                    <span className="font-bold text-[#F8FAFC] text-xs sm:text-sm">{t.name}</span>
+                                    <span className="font-semibold text-cyan-400 text-xs sm:text-sm tabular-nums">Rs. {formatLKR(t.amount)}</span>
+                                  </div>
+                                  <div className="text-[11px] text-[#64748B] font-medium">
+                                    {t.category}{t.subcategory && t.subcategory !== 'Other' ? ` / ${t.subcategory}` : ''}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                          {isTemplateDropdownOpen && (
+                            <div className="fixed inset-0 z-40" onClick={() => setIsTemplateDropdownOpen(false)} />
+                          )}
+                        </div>
+                      ) : (
+                        <div className="p-2 bg-yellow-500/10 border border-yellow-500/20 rounded-xl text-yellow-200/80 text-xs flex items-center h-[42px]">
+                          No templates found in Add Expense tab.
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Editable Amount */}
+                    <div className="sm:col-span-1 lg:col-span-2 space-y-1">
+                      <div className="flex items-center justify-between px-1">
+                        <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider">Amount</span>
+                        {selectedTemplate && customAmount !== String(selectedTemplate.amount ?? '') && (
+                          <button
+                            type="button"
+                            onClick={() => setCustomAmount(String(selectedTemplate.amount ?? ''))}
+                            className="text-[10px] text-cyan-400 hover:text-cyan-300 cursor-pointer tabular-nums"
+                            title="Reset to template default"
+                          >
+                            Reset ({formatLKR(selectedTemplate.amount)})
+                          </button>
+                        )}
+                      </div>
+                      <div className="relative bg-[#0B0F19] rounded-xl border border-white/[0.08] focus-within:border-cyan-500 transition-all h-[42px] flex items-center">
+                        <span className="absolute left-3 text-[#64748B] font-semibold text-xs">Rs.</span>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          inputMode="decimal"
+                          required
+                          disabled={!selectedTemplateId}
+                          value={customAmount}
+                          onChange={(e) => setCustomAmount(e.target.value)}
+                          placeholder="0.00"
+                          className="w-full h-full bg-transparent pl-9 pr-3 text-sm font-semibold text-[#F8FAFC] tabular-nums focus:outline-none placeholder-[#64748B] disabled:opacity-50 disabled:cursor-not-allowed [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Frequency Picker */}
+                    <div className="sm:col-span-1 lg:col-span-2 space-y-1 relative z-40">
+                      <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider px-1">Frequency</span>
                       <div className="relative">
                         <div 
-                          onClick={() => setIsTemplateDropdownOpen(!isTemplateDropdownOpen)}
+                          onClick={() => setIsFrequencyDropdownOpen(!isFrequencyDropdownOpen)}
                           className="relative bg-[#0B0F19] rounded-xl border border-white/[0.08] hover:border-cyan-500 transition-all h-[42px] flex items-center px-4 cursor-pointer"
                         >
-                          <Bookmark className="w-4 h-4 text-cyan-400 mr-2 shrink-0" />
-                          <span className={`w-full truncate text-sm font-bold ${selectedTemplateId ? 'text-cyan-100' : 'text-[#94A3B8]'}`}>
-                            {selectedTemplateId 
-                              ? (() => {
-                                  const t = templates.find(temp => temp.id === selectedTemplateId);
-                                  if(!t) return "Select Template...";
-                                  return `${t.name} • Rs. ${formatLKR(t.amount)}`;
-                                })()
-                              : 'Select Template...'
-                            }
+                          <Clock className="w-4 h-4 text-[#94A3B8] mr-2 shrink-0" />
+                          <span className="w-full text-xs sm:text-sm font-medium text-[#F8FAFC] truncate">
+                            {formatFrequencyLabel(frequency)}
                           </span>
-                          <ChevronDown className={`w-4 h-4 text-cyan-400 shrink-0 ml-2 transition-transform duration-300 ${isTemplateDropdownOpen ? 'rotate-180' : ''}`} />
+                          <ChevronDown className={`w-4 h-4 text-[#94A3B8] shrink-0 ml-2 transition-transform duration-300 ${isFrequencyDropdownOpen ? 'rotate-180' : ''}`} />
                         </div>
                         
-                        {isTemplateDropdownOpen && (
-                          <div className="absolute z-50 top-full mt-2 w-full bg-[#111622] border border-white/[0.08] rounded-2xl overflow-hidden max-h-[260px] overflow-y-auto hide-scrollbar">
-                            {templates.map(t => (
+                        {isFrequencyDropdownOpen && (
+                          <div className="absolute top-full mt-2 w-full bg-[#111622] border border-white/[0.08] rounded-2xl overflow-hidden py-1 z-50">
+                            {FREQUENCY_OPTIONS.map(opt => (
                               <div 
-                                key={t.id}
+                                key={opt.value}
                                 onClick={() => {
-                                  handleTemplateChange(t.id);
-                                  setIsTemplateDropdownOpen(false);
+                                  setFrequency(opt.value);
+                                  if (opt.value === 'Once') setExpiryDate('');
+                                  setIsFrequencyDropdownOpen(false);
                                 }}
-                                className={`p-3 hover:bg-[#161B26] cursor-pointer border-b border-white/[0.06] last:border-b-0 transition-colors flex flex-col gap-0.5 ${selectedTemplateId === t.id ? 'bg-cyan-950/40 text-cyan-300' : ''}`}
+                                className={`px-4 py-2 hover:bg-white/[0.05] cursor-pointer transition-colors text-xs font-semibold ${frequency === opt.value ? 'text-cyan-400 bg-[#161B26]' : 'text-[#E2E8F0]'}`}
                               >
-                                <div className="flex justify-between items-center">
-                                  <span className="font-bold text-[#F8FAFC] text-xs sm:text-sm">{t.name}</span>
-                                  <span className="font-semibold text-cyan-400 text-xs sm:text-sm">Rs. {formatLKR(t.amount)}</span>
-                                </div>
-                                <div className="text-[11px] text-[#64748B] font-medium">
-                                  {t.category}{t.subcategory && t.subcategory !== 'Other' ? ` / ${t.subcategory}` : ''}
-                                </div>
+                                {opt.label}
                               </div>
                             ))}
                           </div>
                         )}
-                        {isTemplateDropdownOpen && (
-                          <div className="fixed inset-0 z-40" onClick={() => setIsTemplateDropdownOpen(false)} />
+                        {isFrequencyDropdownOpen && (
+                          <div className="fixed inset-0 z-40" onClick={() => setIsFrequencyDropdownOpen(false)} />
                         )}
                       </div>
-                    ) : (
-                      <div className="p-2 bg-yellow-500/10 border border-yellow-500/20 rounded-xl text-yellow-200/80 text-xs flex items-center h-[42px]">
-                        No templates found in Add Expense tab.
+                    </div>
+
+                    {/* Date (One Time) or Starts Date (Recurring) */}
+                    <div className={`${isOneTime ? 'sm:col-span-2 lg:col-span-4' : 'sm:col-span-1 lg:col-span-2'} space-y-1 relative z-30`}>
+                      <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider px-1">
+                        {isOneTime ? 'Date' : 'Starts'}
+                      </span>
+                      <DateTimePicker date={date} setDate={setDate} hideTime={true} />
+                    </div>
+
+                    {/* Ends Date (Hidden for One Time) */}
+                    {!isOneTime && (
+                      <div className="sm:col-span-1 lg:col-span-2 space-y-1 relative z-20">
+                        <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider px-1">Ends (Optional)</span>
+                        <DateTimePicker date={expiryDate} setDate={setExpiryDate} hideTime={true} optional={true} placeholder="Never" />
                       </div>
                     )}
                   </div>
 
-                  {/* Frequency Picker */}
-                  <div className="space-y-1 relative z-40">
-                    <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider px-1">Frequency</span>
-                    <div className="relative">
-                      <div 
-                        onClick={() => setIsFrequencyDropdownOpen(!isFrequencyDropdownOpen)}
-                        className="relative bg-[#0B0F19] rounded-xl border border-white/[0.08] hover:border-cyan-500 transition-all h-[42px] flex items-center px-4 cursor-pointer"
-                      >
-                        <Clock className="w-4 h-4 text-[#94A3B8] mr-2 shrink-0" />
-                        <span className="w-full text-xs sm:text-sm font-medium text-[#F8FAFC] truncate">{frequency}</span>
-                        <ChevronDown className={`w-4 h-4 text-[#94A3B8] shrink-0 ml-2 transition-transform duration-300 ${isFrequencyDropdownOpen ? 'rotate-180' : ''}`} />
-                      </div>
-                      
-                      {isFrequencyDropdownOpen && (
-                        <div className="absolute top-full mt-2 w-full bg-[#111622] border border-white/[0.08] rounded-2xl overflow-hidden py-1 z-50">
-                          {['Daily', 'Weekly', 'Monthly', 'Yearly'].map(opt => (
-                            <div 
-                              key={opt}
-                              onClick={() => {
-                                setFrequency(opt);
-                                setIsFrequencyDropdownOpen(false);
-                              }}
-                              className={`px-4 py-2 hover:bg-white/[0.05] cursor-pointer transition-colors text-xs font-semibold ${frequency === opt ? 'text-cyan-400 bg-[#161B26]' : 'text-[#E2E8F0]'}`}
-                            >
-                              {opt}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                      {isFrequencyDropdownOpen && (
-                        <div className="fixed inset-0 z-40" onClick={() => setIsFrequencyDropdownOpen(false)} />
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Starts Date */}
-                  <div className="space-y-1 relative z-30">
-                    <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider px-1">Starts</span>
-                    <DateTimePicker date={date} setDate={setDate} hideTime={true} />
-                  </div>
-
-                  {/* Ends Date */}
-                  <div className="space-y-1 relative z-20">
-                    <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider px-1">Ends (Optional)</span>
-                    <DateTimePicker date={expiryDate} setDate={setExpiryDate} hideTime={true} optional={true} placeholder="Never" />
-                  </div>
-
                   {/* Ask Before Adding Toggle & Submit */}
-                  <div className="flex items-center gap-2 h-[42px]">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-white/[0.06]">
                     <div 
                       onClick={() => setAskBeforeAdding(!askBeforeAdding)}
-                      className={`flex-1 h-full px-3 bg-[#0B0F19] rounded-xl border border-white/[0.08] hover:border-cyan-500 cursor-pointer flex items-center justify-between transition-all select-none`}
+                      className="h-[40px] px-3.5 bg-[#0B0F19] rounded-xl border border-white/[0.08] hover:border-cyan-500 cursor-pointer flex items-center justify-between gap-4 transition-all select-none sm:w-fit"
                     >
-                      <span className="text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider">Ask First</span>
+                      <span className="text-xs font-medium text-[#CBD5E1]">Ask before auto-adding</span>
                       <div className={`w-8 h-4 rounded-full p-0.5 transition-colors ${askBeforeAdding ? 'bg-cyan-500' : 'bg-[#161B26]'}`}>
                         <div className={`bg-white w-3 h-3 rounded-full shadow transform transition-transform ${askBeforeAdding ? 'translate-x-4' : 'translate-x-0'}`}></div>
                       </div>
                     </div>
 
-                    <button 
-                      type="submit" 
-                      className="h-full px-5 bg-[#3B82F6] hover:bg-[#2563EB] text-white font-semibold rounded-xl transition-all  active:scale-[0.98] flex items-center justify-center shrink-0 uppercase tracking-wider text-xs"
-                    >
-                      <Plus className="w-4 h-4 mr-1" /> Save
-                    </button>
+                    <div className="flex items-center gap-2.5 justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setShowAddForm(false)}
+                        className="h-[40px] px-4 rounded-xl border border-white/[0.08] text-xs font-medium text-[#94A3B8] hover:text-white hover:bg-white/[0.05] transition-colors cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                      <button 
+                        type="submit" 
+                        disabled={!selectedTemplateId || !customAmount || parseFloat(customAmount) <= 0}
+                        className="h-[40px] px-5 bg-[#3B82F6] hover:bg-[#2563EB] disabled:opacity-45 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all active:scale-[0.98] flex items-center justify-center shrink-0 uppercase tracking-wider text-xs cursor-pointer"
+                      >
+                        <Plus className="w-4 h-4 mr-1" /> Save Schedule
+                      </button>
+                    </div>
                   </div>
-
                 </form>
               </div>
             </motion.div>

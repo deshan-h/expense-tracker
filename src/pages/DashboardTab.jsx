@@ -2,10 +2,13 @@ import { useMemo, useState, createElement } from 'react';
 import {
   RefreshCw,
   TrendingUp,
+  TrendingDown,
   RotateCw,
   PieChart,
   Wallet,
   AlertTriangle,
+  CalendarClock,
+  Target,
 } from 'lucide-react';
 import CashFlowChart from '../components/dashboard/CashFlowChart';
 import SavingsSplitCard from '../components/dashboard/SavingsSplitCard';
@@ -16,6 +19,7 @@ import ExpenseBreakdownComparison from '../components/dashboard/ExpenseBreakdown
 import ExpenseCalendarWidget from '../components/dashboard/ExpenseCalendarWidget';
 import WalletsOverviewCard from '../components/dashboard/WalletsOverviewCard';
 import { useAppContext } from '../context/AppContext';
+import { DEFAULT_WALLET_ID } from '../hooks/useWallets';
 import { getCycleStatus } from '../utils/cycle';
 import { cn } from '../lib/utils';
 
@@ -195,10 +199,13 @@ const DashboardTab = ({
   onUndoLastAction,
 }) => {
   const {
-    netBalance = 0,
     totalSavings = 0,
     totalPendingLent = 0,
     lentMoney = [],
+    wallets = [],
+    savings = [],
+    schedules = [],
+    thisMonthPlanned = 0,
     setActiveTab,
     isSyncing = false,
     handleSyncPOS,
@@ -207,6 +214,110 @@ const DashboardTab = ({
 
   const [timeframe, setTimeframe] = useState('month');
   const [activeCategory, setActiveCategory] = useState('all');
+
+  const walletBars = useMemo(() => {
+    const nsbWallet =
+      wallets.find((w) => String(w.name || '').toLowerCase().trim() === 'nsb savings') ||
+      wallets[0];
+    const fallbackId = nsbWallet?.id || DEFAULT_WALLET_ID;
+
+    const map = new Map();
+    wallets.forEach((w) => {
+      map.set(w.id, { ...w, balance: 0 });
+    });
+
+    let total = 0;
+    savings.forEach((s) => {
+      const amt = Number(s.amount) || 0;
+      const isDeposit = s.type === 'Deposit' || s.type === 'Initial';
+      const isWithdrawal = s.type === 'Withdrawal';
+      const targetId = s.wallet_id && map.has(s.wallet_id) ? s.wallet_id : fallbackId;
+      const bucket = map.get(targetId);
+
+      if (bucket) {
+        if (isDeposit) bucket.balance += amt;
+        else if (isWithdrawal) bucket.balance -= amt;
+      }
+
+      if (isDeposit) total += amt;
+      else if (isWithdrawal) total -= amt;
+    });
+
+    const sorted = Array.from(map.values()).sort((a, b) => b.balance - a.balance);
+    const positiveTotal = sorted.reduce((sum, w) => sum + Math.max(0, w.balance), 0);
+    const maxBal = sorted.reduce((m, w) => Math.max(m, Math.max(0, w.balance)), 0);
+
+    const WALLET_BAR_COLORS = {
+      emerald: { dot: 'bg-emerald-200', fill: 'from-emerald-300 to-white' },
+      blue: { dot: 'bg-sky-200', fill: 'from-sky-400 to-sky-100' },
+      violet: { dot: 'bg-violet-200', fill: 'from-violet-400 to-violet-100' },
+      cyan: { dot: 'bg-cyan-200', fill: 'from-cyan-300 to-white' },
+      amber: { dot: 'bg-amber-200', fill: 'from-amber-400 to-amber-100' },
+      rose: { dot: 'bg-rose-200', fill: 'from-rose-400 to-rose-100' },
+    };
+
+    const items = sorted.map((w, idx) => {
+      const posBal = Math.max(0, w.balance);
+      const barPct = maxBal > 0 ? Math.max(posBal > 0 ? 6 : 0, Math.round((posBal / maxBal) * 100)) : 0;
+      const sharePct = positiveTotal > 0 ? Math.round((posBal / positiveTotal) * 100) : 0;
+      const palette = WALLET_BAR_COLORS[w.color] || WALLET_BAR_COLORS.emerald;
+      return {
+        ...w,
+        barPct,
+        sharePct,
+        dot: palette.dot,
+        fill: palette.fill,
+        isTop: idx === 0 && w.balance > 0,
+      };
+    });
+
+    return {
+      items,
+      total,
+      visible: items.slice(0, 4),
+      extraCount: Math.max(0, items.length - 4),
+    };
+  }, [wallets, savings]);
+
+  const scheduleSummary = useMemo(() => {
+    const active = (schedules || [])
+      .filter((s) => s.status === 'active' && s.nextDate)
+      .sort((a, b) => new Date(a.nextDate) - new Date(b.nextDate));
+
+    const next = active[0] || null;
+    let nextDateLabel = 'No upcoming';
+    let nextRelLabel = '';
+    if (next) {
+      const nextDt = new Date(next.nextDate);
+      if (!Number.isNaN(nextDt.getTime())) {
+        nextDateLabel = nextDt.toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        });
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const dueDay = new Date(nextDt);
+        dueDay.setHours(0, 0, 0, 0);
+        const diffDays = Math.round((dueDay.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+        if (diffDays < 0) nextRelLabel = `${Math.abs(diffDays)}d overdue`;
+        else if (diffDays === 0) nextRelLabel = 'Today';
+        else if (diffDays === 1) nextRelLabel = 'Tomorrow';
+        else nextRelLabel = `In ${diffDays} days`;
+      }
+    }
+
+    const totalActiveSum = active.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
+
+    return {
+      activeCount: active.length,
+      monthSum: Number(thisMonthPlanned) || 0,
+      totalActiveSum,
+      next,
+      nextDateLabel,
+      nextRelLabel,
+    };
+  }, [schedules, thisMonthPlanned]);
 
   const stats = useMemo(() => {
     const now = new Date();
@@ -240,6 +351,12 @@ const DashboardTab = ({
 
     const net = income - expense;
     const savedPct = income > 0 ? Math.max(0, Math.round((net / income) * 100)) : 0;
+    const maxFlow = Math.max(income, expense, 0);
+    const incBarPct = maxFlow > 0 ? Math.max(income > 0 ? 6 : 0, Math.round((income / maxFlow) * 100)) : 0;
+    const expBarPct = maxFlow > 0 ? Math.max(expense > 0 ? 6 : 0, Math.round((expense / maxFlow) * 100)) : 0;
+    const totalFlow = Math.max(0, income) + Math.max(0, expense);
+    const incSharePct = totalFlow > 0 ? Math.round((Math.max(0, income) / totalFlow) * 100) : 0;
+    const expSharePct = totalFlow > 0 ? Math.round((Math.max(0, expense) / totalFlow) * 100) : 0;
     const deltaPct =
       prevIncome > 0 ? ((income - prevIncome) / prevIncome) * 100 : null;
     const expDeltaPct =
@@ -269,6 +386,10 @@ const DashboardTab = ({
       budgetPct,
       net,
       savedPct,
+      incBarPct,
+      expBarPct,
+      incSharePct,
+      expSharePct,
       deltaPct,
       totalBudget,
       readyCycles,
@@ -384,152 +505,422 @@ const DashboardTab = ({
 
           {/* HERO KPI ROW */}
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-4 items-stretch">
-            {/* Violet/Indigo Gradient Card: Period Income */}
-            <div className="xl:col-span-3 relative overflow-hidden rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-[#8B5CF6] via-[#7C3AED] to-[#6366F1] text-white flex flex-col justify-between min-h-[142px]">
-              <div className="pointer-events-none absolute -right-10 -top-10 w-32 h-32 rounded-full bg-white/[0.09]" />
-              <div className="pointer-events-none absolute right-5 -bottom-12 w-24 h-24 rounded-full bg-white/[0.07]" />
+            {/* Violet/Indigo Gradient Card: Period Income + Total Expenses (Filled Bar Rows) */}
+            <div className="xl:col-span-4 relative overflow-hidden rounded-2xl p-3.5 sm:p-4 bg-gradient-to-br from-[#8B5CF6] via-[#7C3AED] to-[#6366F1] text-white flex flex-col justify-between">
+              <div className="pointer-events-none absolute -right-10 -top-10 w-32 h-32 rounded-full bg-white/[0.08]" />
+              <div className="pointer-events-none absolute right-10 -bottom-12 w-24 h-24 rounded-full bg-white/[0.06]" />
 
-              <div className="relative flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-xs font-medium text-white/90 truncate">
-                    {tfLabel} Income
-                  </span>
-                  <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/15 text-white shrink-0">
-                    Income
-                  </span>
-                </div>
+              <div className="relative flex items-center justify-between gap-2 mb-2.5">
+                <span className="text-xs font-medium text-white/95 truncate">
+                  {tfLabel} Income &amp; Expenses
+                </span>
                 <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white/15 text-white tabular-nums shrink-0">
-                  {stats.incomeCount} {stats.incomeCount === 1 ? 'Entry' : 'Entries'}
+                  {stats.incomeCount + stats.expenseCount} Entries
                 </span>
               </div>
 
-              <div className="relative my-3 flex items-baseline gap-1.5">
-                <span className="text-xs font-medium text-white/80">Rs.</span>
-                <span className="text-2xl 2xl:text-[28px] font-bold tracking-tight tabular-nums leading-none whitespace-nowrap">
-                  {formatLKR(stats.income)}
-                </span>
-              </div>
+              {(() => {
+                const isTie = stats.income === stats.expense;
+                const flowRows = [
+                  {
+                    id: 'income',
+                    label: 'Income',
+                    amount: stats.income,
+                    count: stats.incomeCount,
+                    barPct: stats.incBarPct,
+                    sharePct: stats.incSharePct,
+                    Icon: TrendingUp,
+                    iconWrap: 'bg-emerald-300/25 text-emerald-100',
+                    fill: 'bg-emerald-400/35 border-r border-emerald-200/40',
+                    pctColor: 'text-emerald-100',
+                    isHigher: !isTie && stats.income > stats.expense,
+                  },
+                  {
+                    id: 'expense',
+                    label: 'Expenses',
+                    amount: stats.expense,
+                    count: stats.expenseCount,
+                    barPct: stats.expBarPct,
+                    sharePct: stats.expSharePct,
+                    Icon: TrendingDown,
+                    iconWrap: 'bg-rose-300/25 text-rose-100',
+                    fill: 'bg-rose-400/40 border-r border-rose-200/40',
+                    pctColor: 'text-rose-100',
+                    isHigher: !isTie && stats.expense > stats.income,
+                  },
+                ].sort((a, b) => b.amount - a.amount);
 
-              <p className="relative text-xs text-white/80 tabular-nums truncate">
-                {stats.deltaPct !== null
-                  ? `${stats.deltaPct >= 0 ? '↑ +' : '↓ '}${stats.deltaPct.toFixed(1)}% vs previous period`
-                  : `Balance: Rs. ${formatCompactShort(netBalance)}`}
-              </p>
-            </div>
+                const budgetFillWidth =
+                  stats.totalBudget > 0
+                    ? Math.min(100, Math.max(stats.expense > 0 ? 4 : 0, stats.budgetPct || 0))
+                    : 0;
+                const budgetFillTone =
+                  (stats.budgetPct || 0) >= 100
+                    ? 'bg-rose-400/40 border-r border-rose-200/45'
+                    : (stats.budgetPct || 0) >= 80
+                    ? 'bg-amber-300/35 border-r border-amber-200/45'
+                    : 'bg-sky-300/30 border-r border-sky-200/40';
+                const budgetPctTone =
+                  (stats.budgetPct || 0) >= 100
+                    ? 'text-rose-100'
+                    : (stats.budgetPct || 0) >= 80
+                    ? 'text-amber-100'
+                    : 'text-sky-100';
 
-            {/* Rose/Pink Gradient Card: Period Total Expenses */}
-            <div className="xl:col-span-3 relative overflow-hidden rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-[#F43F5E] via-[#E11D48] to-[#EC4899] text-white flex flex-col justify-between min-h-[142px]">
-              <div className="pointer-events-none absolute -right-10 -top-10 w-32 h-32 rounded-full bg-white/[0.1]" />
-              <div className="pointer-events-none absolute right-6 -bottom-12 w-24 h-24 rounded-full bg-white/[0.08]" />
+                return (
+                  <div className="relative space-y-1.5">
+                    {flowRows.map((row) => {
+                      const RowIcon = row.Icon;
+                      return (
+                        <div
+                          key={row.id}
+                          title={`${row.label}: Rs. ${formatLKR(row.amount)} (${row.count} entries)`}
+                          className={cn(
+                            'relative rounded-xl bg-white/[0.10] overflow-hidden border border-white/[0.10] transition-all duration-300',
+                            row.isHigher ? 'h-[40px]' : isTie ? 'h-[36px]' : 'h-[32px]'
+                          )}
+                        >
+                          {/* Full-height filled bar background */}
+                          <div
+                            className={cn(
+                              'absolute inset-y-0 left-0 transition-all duration-700 ease-out',
+                              row.barPct > 0 && row.fill
+                            )}
+                            style={{ width: `${row.barPct}%` }}
+                          />
 
-              <div className="relative flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-xs font-medium text-white/95 truncate">
-                    Total Expenses
-                  </span>
-                  <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20 text-white shrink-0">
-                    Exp
-                  </span>
-                </div>
-                <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white/20 text-white tabular-nums shrink-0">
-                  {stats.expenseCount} {stats.expenseCount === 1 ? 'Entry' : 'Entries'}
-                </span>
-              </div>
+                          <div className="relative h-full px-2.5 flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                className={cn(
+                                  'rounded-lg flex items-center justify-center shrink-0',
+                                  row.iconWrap,
+                                  row.isHigher ? 'w-6 h-6' : 'w-5 h-5'
+                                )}
+                              >
+                                <RowIcon className={row.isHigher ? 'w-3.5 h-3.5' : 'w-3 h-3'} />
+                              </span>
+                              <div className="min-w-0 flex items-baseline gap-1.5">
+                                <span
+                                  className={cn(
+                                    'truncate leading-none',
+                                    row.isHigher
+                                      ? 'text-xs font-semibold text-white'
+                                      : 'text-[11px] font-medium text-white/85'
+                                  )}
+                                >
+                                  {row.label}
+                                </span>
+                                <span className="text-[9.5px] text-white/65 tabular-nums shrink-0 hidden sm:inline">
+                                  {row.count}
+                                </span>
+                              </div>
+                            </div>
 
-              <div className="relative my-3 flex items-baseline gap-1.5">
-                <span className="text-xs font-medium text-white/85">Rs.</span>
-                <span className="text-2xl 2xl:text-[28px] font-bold tracking-tight tabular-nums leading-none whitespace-nowrap">
-                  {formatLKR(stats.expense)}
-                </span>
-              </div>
+                            <div className="flex items-baseline gap-1.5 shrink-0 tabular-nums">
+                              <span
+                                className={cn(
+                                  'leading-none',
+                                  row.isHigher
+                                    ? 'text-[14px] font-bold text-white'
+                                    : isTie
+                                    ? 'text-[13px] font-bold text-white'
+                                    : 'text-xs font-semibold text-white/90'
+                                )}
+                              >
+                                Rs. {formatLKR(row.amount)}
+                              </span>
+                              <span
+                                className={cn(
+                                  'text-[10px] font-semibold w-7 text-right',
+                                  row.pctColor
+                                )}
+                              >
+                                {row.sharePct}%
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
 
-              <p className="relative text-xs text-white/85 tabular-nums truncate">
-                {stats.budgetPct !== null
-                  ? `${stats.budgetPct}% of monthly budget`
-                  : stats.expDeltaPct !== null
-                  ? `${stats.expDeltaPct >= 0 ? '↑ +' : '↓ '}${stats.expDeltaPct.toFixed(1)}% vs previous period`
-                  : `${tfLabel} outflow`}
-              </p>
-            </div>
+                    {/* Budget Filled-Bar Row */}
+                    {stats.totalBudget > 0 && (
+                      <div
+                        title={`Monthly Budget: Rs. ${formatLKR(stats.expense)} / Rs. ${formatLKR(stats.totalBudget)}`}
+                        className="relative h-[30px] rounded-xl bg-white/[0.08] overflow-hidden border border-white/[0.10]"
+                      >
+                        <div
+                          className={cn(
+                            'absolute inset-y-0 left-0 transition-all duration-700 ease-out',
+                            budgetFillWidth > 0 && budgetFillTone
+                          )}
+                          style={{ width: `${budgetFillWidth}%` }}
+                        />
+                        <div className="relative h-full px-2.5 flex items-center justify-between gap-2 text-[11px]">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="w-5 h-5 rounded-lg bg-amber-300/20 text-amber-100 flex items-center justify-center shrink-0">
+                              <Target className="w-3 h-3" />
+                            </span>
+                            <span className="font-medium text-white/90 truncate leading-none">
+                              Budget
+                            </span>
+                          </div>
+                          <div className="flex items-baseline gap-1.5 shrink-0 tabular-nums">
+                            <span className="text-[11px] font-semibold text-white/90">
+                              Rs. {formatCompactShort(stats.expense)} / {formatCompactShort(stats.totalBudget)}
+                            </span>
+                            <span className={cn('text-[10px] font-semibold w-8 text-right', budgetPctTone)}>
+                              {stats.budgetPct}%
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
-            {/* Cyan/Blue Gradient Card: Period Net Flow */}
-            <div className="xl:col-span-3 relative overflow-hidden rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-[#22D3EE] via-[#06B6D4] to-[#3B82F6] text-white flex flex-col justify-between min-h-[142px]">
-              <div className="pointer-events-none absolute -right-10 -top-10 w-32 h-32 rounded-full bg-white/[0.11]" />
-              <div className="pointer-events-none absolute right-8 -bottom-12 w-24 h-24 rounded-full bg-white/[0.08]" />
-
-              <div className="relative flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-xs font-medium text-white/95 truncate">
-                    {tfLabel} Net Flow
-                  </span>
-                  <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20 text-white shrink-0">
-                    Net
-                  </span>
-                </div>
-                <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-white/20 text-white tabular-nums shrink-0">
-                  {stats.savedPct}% Saved
-                </span>
-              </div>
-
-              <div className="relative my-3 flex items-baseline gap-1.5">
-                <span className="text-xs font-medium text-white/85">Rs.</span>
-                <span className="text-2xl 2xl:text-[28px] font-bold tracking-tight tabular-nums leading-none whitespace-nowrap">
-                  {stats.net < 0 ? `-${formatLKR(Math.abs(stats.net))}` : formatLKR(stats.net)}
-                </span>
-              </div>
-
-              <p className="relative text-xs text-white/85 tabular-nums truncate">
-                Balance: Rs. {formatCompactShort(netBalance)}
-              </p>
-            </div>
-
-            {/* 2 Stacked Dark Compact Mini-Cards */}
-            <div className="xl:col-span-3 flex flex-col gap-3">
-              <button
-                type="button"
-                onClick={() => setActiveTab && setActiveTab('settings')}
-                className="flex-1 bg-[#111622] hover:bg-[#161B26] border border-white/[0.06] rounded-2xl p-4 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+              <div
+                className={cn(
+                  'relative mt-2 rounded-xl px-2.5 py-1.5 border flex items-center justify-between gap-2 text-[10.5px] tabular-nums',
+                  stats.net > 0
+                    ? 'bg-emerald-400/20 border-emerald-200/30 text-emerald-50'
+                    : stats.net < 0
+                    ? 'bg-rose-500/25 border-rose-200/30 text-rose-50'
+                    : 'bg-white/10 border-white/15 text-white/85'
+                )}
+                title={`${tfLabel} Net Flow (Income − Expenses)`}
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-pink-500/15 border border-pink-500/25 flex items-center justify-center shrink-0">
-                    <RotateCw className="w-4 h-4 text-pink-400" />
+                <span className="font-medium truncate inline-flex items-center gap-1.5">
+                  <span
+                    className={cn(
+                      'w-1.5 h-1.5 rounded-full shrink-0',
+                      stats.net > 0
+                        ? 'bg-emerald-300'
+                        : stats.net < 0
+                        ? 'bg-rose-300'
+                        : 'bg-white/70'
+                    )}
+                  />
+                  <span className="truncate">
+                    {stats.net > 0
+                      ? `Great! Net +Rs. ${formatLKR(stats.net)}`
+                      : stats.net < 0
+                      ? `Need more stability · -Rs. ${formatLKR(Math.abs(stats.net))}`
+                      : 'Balanced · Net Rs. 0'}
+                  </span>
+                </span>
+                <span className="text-[9.5px] font-semibold px-1.5 py-0.5 rounded-md bg-white/15 text-white shrink-0">
+                  {stats.net > 0
+                    ? `${stats.savedPct}% saved`
+                    : stats.net < 0
+                    ? 'Watch spend'
+                    : 'Even'}
+                </span>
+              </div>
+            </div>
+
+            {/* Emerald/Teal Gradient Card: Bank Accounts & Wallets (Filled Bar Rows) */}
+            <div
+              onClick={() => setActiveTab && setActiveTab('wallets')}
+              className="xl:col-span-4 relative overflow-hidden rounded-2xl p-3.5 sm:p-4 bg-gradient-to-br from-[#059669] via-[#0D9488] to-[#0891B2] text-white flex flex-col justify-between cursor-pointer group"
+            >
+              <div className="pointer-events-none absolute -right-10 -top-10 w-32 h-32 rounded-full bg-white/[0.08]" />
+              <div className="pointer-events-none absolute right-10 -bottom-12 w-24 h-24 rounded-full bg-white/[0.06]" />
+
+              <div className="relative flex items-center justify-between gap-2 mb-2.5">
+                <span className="text-xs font-medium text-white/95 truncate">
+                  Bank Accounts &amp; Wallets
+                </span>
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/15 text-white tabular-nums shrink-0">
+                  Rs. {formatCompactShort(walletBars.total)}
+                </span>
+              </div>
+
+              <div className="relative space-y-1.5 flex-1 flex flex-col justify-center">
+                {walletBars.visible.length === 0 ? (
+                  <p className="text-xs text-white/75 py-3">No bank accounts added yet.</p>
+                ) : (
+                  walletBars.visible.map((w) => {
+                    const initials = String(w.name || 'W')
+                      .trim()
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((p) => p[0] || '')
+                      .join('')
+                      .toUpperCase();
+                    return (
+                      <div
+                        key={w.id}
+                        title={`${w.name}: Rs. ${formatLKR(w.balance)} (${w.sharePct}%)`}
+                        className={cn(
+                          'relative rounded-xl bg-white/[0.10] overflow-hidden border border-white/[0.10] transition-all duration-300',
+                          w.isTop ? 'h-[38px]' : 'h-[31px]'
+                        )}
+                      >
+                        <div
+                          className={cn(
+                            'absolute inset-y-0 left-0 transition-all duration-700 ease-out',
+                            w.barPct > 0 && 'bg-white/22 border-r border-white/35'
+                          )}
+                          style={{ width: `${w.barPct}%` }}
+                        />
+                        <div className="relative h-full px-2.5 flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span
+                              className={cn(
+                                'rounded-lg bg-white/20 text-white font-semibold flex items-center justify-center shrink-0 leading-none',
+                                w.isTop ? 'w-6 h-6 text-[9.5px]' : 'w-5 h-5 text-[9px]'
+                              )}
+                            >
+                              {initials || 'W'}
+                            </span>
+                            <span
+                              className={cn(
+                                'truncate leading-none',
+                                w.isTop
+                                  ? 'text-xs font-semibold text-white'
+                                  : 'text-[11px] font-medium text-white/90'
+                              )}
+                            >
+                              {w.name}
+                            </span>
+                          </div>
+
+                          <div className="flex items-baseline gap-1.5 shrink-0 tabular-nums">
+                            <span
+                              className={cn(
+                                'leading-none',
+                                w.balance < 0
+                                  ? 'text-rose-200 font-semibold text-xs'
+                                  : w.isTop
+                                  ? 'text-[13.5px] font-bold text-white'
+                                  : 'text-xs font-semibold text-white/90'
+                              )}
+                            >
+                              Rs. {formatLKR(w.balance)}
+                            </span>
+                            <span className="text-[10px] font-semibold w-7 text-right text-emerald-100">
+                              {w.sharePct}%
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="relative mt-2 flex items-center justify-between gap-2 text-[10.5px] text-white/80 tabular-nums">
+                <span className="truncate">
+                  {walletBars.items.length} {walletBars.items.length === 1 ? 'account' : 'accounts'}
+                  {walletBars.extraCount > 0 ? ` · +${walletBars.extraCount} more` : ''}
+                </span>
+                <span className="font-medium text-white/95 group-hover:underline shrink-0">
+                  Manage →
+                </span>
+              </div>
+            </div>
+
+            {/* Right Column: Schedules Summary + 2 Compact Mini-Cards */}
+            <div className="md:col-span-2 xl:col-span-4 flex flex-col gap-3">
+              {/* Cyan/Blue Gradient Card: Schedules Sum & Next Payment Date */}
+              <div
+                onClick={() => setActiveTab && setActiveTab('schedules')}
+                className="relative overflow-hidden rounded-2xl p-4 bg-gradient-to-br from-[#22D3EE] via-[#06B6D4] to-[#3B82F6] text-white flex flex-col justify-between cursor-pointer group"
+              >
+                <div className="pointer-events-none absolute -right-10 -top-10 w-28 h-28 rounded-full bg-white/[0.11]" />
+                <div className="pointer-events-none absolute right-8 -bottom-12 w-20 h-20 rounded-full bg-white/[0.08]" />
+
+                <div className="relative flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <CalendarClock className="w-3.5 h-3.5 text-white/95 shrink-0" />
+                    <span className="text-xs font-medium text-white/95 truncate">
+                      Scheduled Payments
+                    </span>
+                  </div>
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/20 text-white tabular-nums shrink-0">
+                    {scheduleSummary.activeCount} Active
+                  </span>
+                </div>
+
+                <div className="relative my-2 flex items-baseline gap-1.5">
+                  <span className="text-xs font-medium text-white/85">Rs.</span>
+                  <span className="text-2xl font-bold tracking-tight tabular-nums leading-none whitespace-nowrap">
+                    {formatLKR(scheduleSummary.monthSum)}
+                  </span>
+                  <span className="text-[10.5px] font-medium text-white/80 ml-1 truncate">
+                    this month
+                  </span>
+                </div>
+
+                <div className="relative flex items-center justify-between gap-2 text-[11px] text-white/90 pt-2 border-t border-white/20">
+                  <div className="min-w-0 truncate tabular-nums">
+                    <span className="text-white/75">Next: </span>
+                    <span className="font-semibold text-white">{scheduleSummary.nextDateLabel}</span>
+                    {scheduleSummary.next && (
+                      <span className="text-white/80">
+                        {' '}· {scheduleSummary.next.description || scheduleSummary.next.category}
+                      </span>
+                    )}
+                  </div>
+                  {scheduleSummary.nextRelLabel && (
+                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-white/20 text-white shrink-0 tabular-nums">
+                      {scheduleSummary.nextRelLabel}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* 2 Side-by-Side Dark Compact Mini-Cards */}
+              <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab && setActiveTab('settings')}
+                  className="bg-[#111622] hover:bg-[#161B26] border border-white/[0.06] rounded-2xl p-3.5 flex flex-col justify-between gap-2 text-left transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="w-8 h-8 rounded-lg bg-pink-500/15 border border-pink-500/25 flex items-center justify-center shrink-0">
+                      <RotateCw className="w-3.5 h-3.5 text-pink-400" />
+                    </div>
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-pink-500/15 text-pink-300 border border-pink-500/25 tabular-nums shrink-0">
+                      {stats.readyCycles} Ready
+                    </span>
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-[#F8FAFC] leading-tight truncate">
+                    <p className="text-xs font-semibold text-[#F8FAFC] leading-tight truncate">
                       Spending Cycles
                     </p>
-                    <p className="text-[11px] text-[#94A3B8] mt-0.5 tabular-nums">
+                    <p className="text-[10.5px] text-[#94A3B8] mt-0.5 tabular-nums truncate">
                       {stats.activeCycles} active tracking
                     </p>
                   </div>
-                </div>
-                <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-pink-500/15 text-pink-300 border border-pink-500/25 tabular-nums shrink-0">
-                  {stats.readyCycles} Ready
-                </span>
-              </button>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => setActiveTab && setActiveTab('lent')}
-                className="flex-1 bg-[#111622] hover:bg-[#161B26] border border-white/[0.06] rounded-2xl p-4 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/25 flex items-center justify-center shrink-0">
-                    <AlertTriangle className="w-4 h-4 text-cyan-400" />
+                <button
+                  type="button"
+                  onClick={() => setActiveTab && setActiveTab('lent')}
+                  className="bg-[#111622] hover:bg-[#161B26] border border-white/[0.06] rounded-2xl p-3.5 flex flex-col justify-between gap-2 text-left transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="w-8 h-8 rounded-lg bg-cyan-500/15 border border-cyan-500/25 flex items-center justify-center shrink-0">
+                      <AlertTriangle className="w-3.5 h-3.5 text-cyan-400" />
+                    </div>
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/25 tabular-nums shrink-0">
+                      Rs. {formatCompactShort(totalPendingLent)}
+                    </span>
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-[#F8FAFC] leading-tight truncate">
+                    <p className="text-xs font-semibold text-[#F8FAFC] leading-tight truncate">
                       Total Lent Dues
                     </p>
-                    <p className="text-[11px] text-[#94A3B8] mt-0.5 tabular-nums">
-                      {stats.borrowerCount} {stats.borrowerCount === 1 ? 'Borrower' : 'Borrowers'} · Savings: Rs. {formatCompactShort(totalSavings)}
+                    <p className="text-[10.5px] text-[#94A3B8] mt-0.5 tabular-nums truncate">
+                      {stats.borrowerCount} {stats.borrowerCount === 1 ? 'Borrower' : 'Borrowers'} · Sav: {formatCompactShort(totalSavings)}
                     </p>
                   </div>
-                </div>
-                <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/25 tabular-nums shrink-0">
-                  Rs. {formatCompactShort(totalPendingLent)}
-                </span>
-              </button>
+                </button>
+              </div>
             </div>
           </div>
 

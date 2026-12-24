@@ -628,7 +628,7 @@ const MoneyLentTab = ({
               className="w-full sm:w-auto flex items-center justify-center gap-2 text-xs font-bold bg-[#3B82F6] hover:bg-[#2563EB] text-white text-[#0B0F19] px-4 py-2.5 rounded-xl  hover:scale-[1.02] active:scale-[0.98] transition-all"
             >
               <UserPlus className="w-4 h-4" />
-              <span>{showAddBorrower ? 'Close Form' : '+ Add Lent / Borrowed Record'}</span>
+              <span>{showAddBorrower ? 'Close Form' : 'Add Lent / Borrowed Record'}</span>
               {showAddBorrower ? <ChevronUp className="w-3.5 h-3.5 opacity-70" /> : <ChevronDown className="w-3.5 h-3.5 opacity-70" />}
             </button>
           </div>

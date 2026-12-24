@@ -22,7 +22,9 @@ export const NotificationItem = ({ schedule, skipSchedule, approveSchedule }) =>
           <h4 className="font-bold text-[#F8FAFC]">{schedule.description || schedule.category}</h4>
           <div className="text-xs text-[#94A3B8] flex gap-2 mt-1">
             <span className="bg-[#161B26] border border-white/[0.06] px-2 py-0.5 rounded-full text-[#CBD5E1]">{schedule.category}</span>
-            <span className="bg-indigo-500/10 text-indigo-400 px-2 py-0.5 rounded-full">{schedule.frequency}</span>
+            <span className="bg-indigo-500/10 text-indigo-400 px-2 py-0.5 rounded-full">
+              {schedule.frequency === 'Once' ? 'One Time' : schedule.frequency}
+            </span>
           </div>
         </div>
         <div className="flex items-center gap-2 bg-[#161B26] px-3 py-1.5 rounded-xl border border-white/[0.08] focus-within:border-blue-500 transition-all shrink-0">
